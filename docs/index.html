@@ -328,7 +328,7 @@ function verdict(p){const r=rows.find(x=>x.p===p),box=$("verdict");$("verdictBlo
  const W=440,H=104,L=10,R=10,y=58,reach=Math.ceil(Math.max(Math.abs(r.gap),...peers.map(x=>Math.abs(x.gap)))/10)*10||10,x=v=>L+(v+reach)/(2*reach)*(W-L-R);
  const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Where this contract sits among contracts of this size",style:"max-width:440px"});
  const g=el(el(s,"defs"),"linearGradient",{id:"worth"});[[0,PURPLE],[50,"#eeeeee"],[100,GREEN]].forEach(([o,c])=>el(g,"stop",{offset:o+"%","stop-color":c}));
- el(s,"rect",{x:L,y:y-7,width:W-L-R,height:14,rx:7,fill:"url(#worth)"});
+ el(s,"rect",{x:L,y:y-7,width:W-L-R,height:14,fill:"url(#worth)",stroke:"#111","stroke-width":1});
  peers.forEach(q=>{const c=el(s,"line",{x1:x(q.gap),x2:x(q.gap),y1:y+11,y2:y+19,stroke:"#777","stroke-width":1.5});tip(c,`${q.name}\n${signedMoney(q.gap)} a year`)});
  el(s,"line",{x1:x(0),x2:x(0),y1:y-11,y2:y+21,stroke:"#222","stroke-width":1,"stroke-dasharray":"3 3"});
  // the player's round headshot marks the spot; initials show if there is no photo
