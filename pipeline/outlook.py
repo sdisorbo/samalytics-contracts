@@ -287,6 +287,7 @@ def clubs_now(last, names, deals):
     games = pd.concat(seen).sort_values("date", kind="stable").drop_duplicates("id", keep="last")
     team = dict(zip(games.id, games.team))
     code = {name: key for key, name in CLUBS.items()}
+    code["Athletics"] = "ATH"  # not the old OAK code
     ids = {name: pid for pid, name in names.items()}
     moves = pd.read_csv(pj.OUT.parent / "raw" / "contracts" / "moves.csv").sort_values("date")
     missed = []
