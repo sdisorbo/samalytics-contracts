@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samalytics | Contracts</title>
+<style>
+:root{--ink:#222;--ink2:#555;--muted:#8a8a8a;--rule:#cfcfcf;--panel:#f0f0f0;--green:#1f5c3d;--purple:#6a3d9a;
+ --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 var(--sans)}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--ink)}
+header div.in{max-width:1260px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.mark{font:900 29px/1 var(--sans);letter-spacing:-1.2px;color:#111;text-decoration:none}
+/* the second half of the name types in, then a gleam turns it green */
+.mark .bar{font-weight:400;color:#999}.mark i{font-weight:700;padding-right:3px}
+#untyped{visibility:hidden}
+.mark i.gleam{background:linear-gradient(100deg,var(--green) 0 33.3%,#8fe0ae 40%,#111 47% 100%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:gleam 1.1s ease-in-out forwards}
+@keyframes gleam{to{background-position:0 0}}
+header nav a{color:var(--ink2);text-decoration:none;font:13px var(--mono);text-transform:uppercase;margin-right:14px}
+header nav a:hover{color:var(--green)}
+.search{margin-left:auto;position:relative;width:min(340px,100%)}
+.search input{width:100%;padding:9px 12px;border:1px solid var(--ink);border-radius:0;font:14px var(--sans)}
+#found{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--ink);border-top:0;max-height:360px;overflow:auto}
+#found button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--rule);background:#fff;padding:8px 12px;font:14px var(--sans);cursor:pointer;text-align:left}
+#found button span+span{font-family:var(--mono);color:var(--muted)}
+#found button[aria-selected=true],#found button:hover{background:var(--panel)}
+main{max-width:1260px;margin:auto;padding:22px 20px}
+h1{font-size:30px;margin:0;letter-spacing:-.5px}h2{font-size:21px;margin:0 0 4px;letter-spacing:-.2px}
+.sub{color:var(--ink2);font-size:13px}
+.day{border-bottom:1px solid var(--rule);padding-bottom:12px;margin:34px 0 18px}
+.caps{font:13px var(--mono);text-transform:uppercase;color:var(--ink2);letter-spacing:.3px}
+svg{width:100%;height:auto;display:block;font-family:var(--mono)}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font:600 12px var(--sans);text-transform:uppercase;color:var(--ink);padding:8px;text-align:right;border-bottom:3px solid var(--ink);white-space:nowrap}
+td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--rule);font-family:var(--mono);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.board{overflow:auto;max-height:78vh;margin:10px 0}
+#board th{position:sticky;top:26px;background:#fff;cursor:pointer;z-index:1}
+#board tr.groups th{top:0;cursor:default;border-bottom:1px solid var(--rule);text-align:center;height:26px;padding:4px}
+#board tr.groups th:empty{border-bottom:0}
+#board th[aria-sort]{background:#4a4a4a;color:#fff}
+#board th,#board td{padding-left:5px;padding-right:5px}#board td{font-size:13px}
+#board tbody tr{cursor:pointer}#board tbody tr:hover td{box-shadow:inset 0 0 0 99px #0000000a}
+#board td:nth-child(-n+2),#board th:nth-child(-n+2){text-align:left}
+#board td:first-child{font-weight:700;width:36px}
+#board td.who{font:14px var(--sans)}#board td.who small{color:var(--muted);font-size:13px;margin-left:5px}
+#board td.heat{border-left:1px dashed #bbb}
+#board svg{width:84px;height:28px}
+.badge{display:inline-block;min-width:36px;text-align:center;color:#fff;font:700 10px var(--sans);padding:3px 4px;border-radius:3px;margin-right:8px;vertical-align:1px}
+/* controls */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:center}
+.filters select{padding:7px 10px;border:1px solid var(--rule);background:#fff;font:13px var(--sans);min-width:190px}
+.lengths button{border:1px solid var(--rule);background:#fff;padding:4px 12px;margin:0 4px 10px 0;cursor:pointer;font:13px var(--mono);border-radius:20px}
+.lengths button[aria-pressed=true]{background:var(--purple);border-color:var(--purple);color:#fff}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:30px}
+.game h3{margin:0 0 6px;font:700 15px var(--sans)}
+.game .head,.game .row{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px;align-items:center}
+.game .head{font-size:11px;text-transform:uppercase;text-align:center;padding:0 12px;align-items:end;min-height:30px}
+.game .head span:first-child{text-align:left;color:var(--muted)}
+.game .box{box-shadow:0 1px 8px #0000001f;padding:10px 12px;cursor:pointer}
+.game .row>span{font:15px var(--mono);text-align:center;height:44px;display:flex;align-items:center;justify-content:center;border-bottom:3px solid #fff}
+.game .row>span:first-child{font-family:var(--sans);justify-content:flex-start}
+.game .row>span:nth-child(3){background:var(--panel)}
+#dealCard{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
+#chartNote{margin:12px 0 0}.season{display:flex;flex-direction:column}.season .plot{flex:1;min-height:170px;position:relative}.season .plot svg{position:absolute;inset:0;width:100%;height:100%}
+#dealCard h3{margin:0 0 6px;font:700 15px var(--sans)}
+.logo{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:8px}
+.shot,.initials{display:inline-block;border-radius:50%;background:#e8e8e8;object-fit:cover;vertical-align:middle}
+.initials{color:#fff;font:700 11px/32px var(--sans);text-align:center}
+.small{width:32px;height:32px;margin-right:8px}
+.shot{object-position:50% 20%}
+.shot.big{object-fit:cover}
+.big{width:110px;height:130px;flex:none;border-bottom:3px solid var(--ink);border-radius:0}
+.initials.big{font-size:30px;line-height:110px}
+#meta .logo{width:30px;height:30px}
+.about{max-width:760px}.about h1{margin-bottom:8px}.about h2{margin:34px 0 8px;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.about p,.about li{font-size:15px;line-height:1.6}.about li{margin-bottom:6px}.about .lead{font-size:18px}
+.formula{background:var(--panel);padding:14px 16px;font:14px var(--mono);margin:12px 0}
+#money{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:900px){#money{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#money svg{max-width:320px}
+.verdict{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.verdict b{font:600 24px var(--mono)}
+.verdict.saves b{color:var(--green)}.verdict.costs b{color:var(--purple)}
+#bySeason th{white-space:normal;vertical-align:bottom}#bySeason th,#bySeason td{padding-left:5px;padding-right:5px}
+.pills{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #999;margin-top:8px;padding-top:10px;text-align:center;font-size:11px;text-transform:uppercase}
+.pills b{display:block;width:80%;margin:5px auto 0;border:1px solid #999;border-radius:20px;padding:3px;font:15px var(--mono)}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:10px 0}
+.stats div{border-top:3px solid var(--ink);padding:6px 0}.stats b{display:block;font:600 24px var(--mono)}
+/* player page */
+.player{display:grid;grid-template-columns:380px minmax(0,1fr);gap:44px;align-items:start}
+@media (max-width:900px){.player{grid-template-columns:1fr}}
+.id{display:flex;justify-content:space-between;gap:12px;align-items:flex-end}
+.key{display:flex;gap:14px;justify-content:flex-end;font-size:12px;text-transform:uppercase;margin:16px 0 4px}
+.key i,.dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #222;background:#fff;margin-right:5px}
+.pct{margin-top:14px}
+.pct .r{display:grid;grid-template-columns:minmax(0,1fr) 76px 150px;gap:0 14px;align-items:center}
+.pct .r>*{border-bottom:1px solid var(--rule);height:34px;display:flex;align-items:center}
+.pct .r>:nth-child(2){justify-content:flex-end;font-family:var(--mono);border-left:1px solid var(--rule)}
+.pct .r>:nth-child(3){position:relative;background:linear-gradient(90deg,#0000 calc(25% - 1px),#ddd 25%,#0000 25%,#0000 calc(50% - 1px),#222 50%,#0000 50%,#0000 calc(75% - 1px),#ddd 75%,#0000 75%);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+.pct .r .dot{position:absolute;margin:0;transform:translateX(-50%)}
+.pct h3{font-size:16px;margin:18px 0 0;border-bottom:3px solid var(--ink);padding-bottom:3px}
+.proj{background:#fafafa;box-shadow:0 1px 10px #0000001f;padding:18px 20px 8px;margin-bottom:28px}
+.proj .caps b{color:var(--ink)}
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:40px}
+.comp{display:grid;grid-template-columns:28px minmax(0,1fr) 150px;gap:8px;border-top:1px solid var(--rule);padding:12px 0}
+.comp>b{font:18px var(--mono)}.comp strong{font-size:16px;display:block}.comp .caps{font-size:12px}
+.chartbox{background:var(--panel);padding:16px 18px 8px}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--ink);padding:6px 9px;font:12px var(--mono);display:none;white-space:pre;z-index:9}
+footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px solid var(--rule);color:var(--muted);font-size:12px}
+.clubhead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.clubhead h1{display:flex;align-items:center;gap:12px}
+.clubhead h1 .logo{width:52px;height:52px}
+.sortable{margin-top:12px}.sortable th{cursor:pointer}.sortable th[aria-sort]{background:#4a4a4a;color:#fff}
+.sortable th,.sortable td{padding-left:6px;padding-right:6px;font-size:13px}.sortable th:first-child,.sortable td:first-child{text-align:left}
+.sortable td:first-child{font:14px var(--sans)}.sortable tbody tr{cursor:pointer}.sortable tbody tr:hover td{box-shadow:inset 0 0 0 99px #0000000a}
+.sortable td:first-child .logo,.sortable td:first-child .badge{margin-right:8px;vertical-align:middle}.sortable td:first-child .logo{width:22px;height:22px}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <a class="mark" href="#" aria-label="Samalytics | Contracts">Samalytics <span aria-hidden="true"><span id="typed"></span><span id="untyped"></span></span></a>
+ <nav><a href="#">All players</a><a href="#teams">Teams</a><a href="#about">About</a></nav>
+ <div class="search"><input id="q" type="search" placeholder="Search any player" aria-label="Search any player" autocomplete="off"><div id="found" role="listbox" hidden></div></div>
+</div></header>
+<main>
+<div id="home">
+ <h1>Who is worth their contract?</h1>
+ <div class="sub">What each player is projected to do, what that is worth (the SAM value), and what they are paid.</div>
+ <div class="filters">
+  <select id="fTeam" aria-label="Team"></select>
+  <select id="fType" aria-label="Position"><option value="">Hitters and pitchers</option><option value="hitter">Position players</option><option value="pitcher">Pitchers</option></select>
+  <select id="fDeal" aria-label="Contract"><option value="">All players</option><option value="signed">Signed deal on file</option><option value="control">Under team control (pay estimated)</option><option value="open">Free agent, or deal not on file</option><option value="over">Paid above SAM value</option><option value="under">Paid below SAM value</option></select>
+  <label><input id="fTax" type="checkbox"> Count luxury tax in the difference</label>
+ </div>
+ <div class="day"><h2>Contracts that stand out</h2><div class="sub">Signed deals among the players shown. Pick a card to open the player.</div></div>
+ <div class="cards" id="cards"></div>
+ <div class="day"><h2>Where is the money going?</h2><div class="sub">Each dot is a signed deal. Above the dotted line the club pays more than SAM value; below it, less.</div></div>
+ <div class="chartbox" id="scatter"></div>
+ <div class="day"><h2>Every player</h2><div class="sub" id="totals"></div></div>
+ <div class="board"><table id="board"></table></div>
+ <div class="sub">SAM value is per year on the open market, over the years left on the deal or under team control. Difference is SAM value minus pay: positive means the club gets more than it pays for. Pay marked "est." is for team-controlled players: the league minimum before arbitration, then a model fitted to 2006–2016 arbitration-age salaries, scaled to today's free agent prices. Service time is estimated from game logs and can be about half a year high. Pay marked "adj." is discounted for deferred salary, where we have terms; "all in" is the stated total. Luxury tax is the extra a club over the line would pay on that salary if the 2026 rules carried into 2027. Those rules expired, so it is a what-if, figured one contract at a time, so rows do not add up to a club's bill. Pay marked "net" takes off reported cash from a former club, where we found an amount.</div>
+</div>
+<section id="teamsView" hidden>
+ <h1>Which clubs get the most for their money?</h1>
+ <div class="sub">All 30 clubs, on the 2027 season. Pick a club for its roster. Click a column to sort.</div>
+ <div class="scroll"><table id="league" class="sortable"></table></div>
+ <div class="sub" id="leagueNote"></div>
+ <div class="day"><h2>Money saved against wins</h2><div class="sub">Right of the middle line is more projected wins; above it, more money saved per year. The lines sit at the league median. Pick a logo to open the club.</div></div>
+ <div class="chartbox" id="quad"></div>
+</section>
+
+<section id="teamView" hidden>
+ <div class="clubhead"><h1 id="clubName"></h1><select id="clubPick" aria-label="Choose a club"></select></div>
+ <div class="day"><h2>Money saved or lost on contracts</h2></div><div id="clubVerdict"></div>
+ <div class="stats" id="clubStats"></div>
+ <div class="day"><h2>Against the other 29 clubs</h2><div class="sub">Further right is more. Green is good for the club, purple is not; payroll and WAR are ranked from the top.</div></div>
+ <div class="pct" id="clubPct"></div>
+ <div class="day"><h2>Payroll and the luxury tax line</h2><div class="sub" id="capNote"></div></div>
+ <div class="chartbox" id="capChart"></div>
+ <div class="day"><h2>Roster and contracts</h2><div class="sub" id="rosterNote"></div></div>
+ <div class="scroll"><table id="roster" class="sortable"></table></div>
+</section>
+
+<article id="aboutView" class="about" hidden>
+ <h1>How SAM value works</h1>
+ <p class="lead">SAM value is what a player's projected performance would cost, per year, on the open market. It is compared with what his club actually pays.</p>
+ <div class="caps">Play-by-play history → WAR → 5-season projection → dollars → compare with the contract</div>
+
+ <h2>1. Wins above replacement (WAR)</h2>
+ <p>Every season from 1955 to 2026 is rebuilt from Retrosheet game logs. Hitters are credited for batting, steals and position; pitchers for runs allowed and for strikeouts, walks and home runs, in equal parts. Both are adjusted for ballpark. Team WAR totals track team wins closely (correlation 0.89).</p>
+ <p><b>Left out:</b> fielding skill, reliever leverage and differences between leagues. These numbers will not match published WAR, and strong or weak defenders are misjudged.</p>
+
+ <h2>2. Projecting the next five seasons</h2>
+ <p>Two methods are run and averaged half and half:</p>
+ <ul>
+  <li><b>Similar players.</b> The 50 closest past player-seasons by age, recent WAR, games played, WAR per full season and rate stats, compared with the league that year. What they did next is the range of outcomes.</li>
+  <li><b>Machine learning.</b> Gradient boosted trees trained on the same information.</li>
+ </ul>
+ <p>A player who later drops out of the majors counts as zero. Games played is included so that an injury season is not read purely as decline.</p>
+ <p><b>How well it has done,</b> predicting only from what was known at the time, 2005 to 2025:</p>
+ <div class="scroll"><table id="accuracy">
+  <thead><tr><th>Seasons ahead</th><th>Typical error, WAR</th><th>Simple average, WAR</th><th>Inside the 80% range</th></tr></thead>
+  <tbody><tr><td>1</td><td>1.17</td><td>1.20</td><td>81%</td></tr><tr><td>2</td><td>1.18</td><td>1.21</td><td>81%</td></tr><tr><td>3</td><td>1.15</td><td>1.18</td><td>82%</td></tr><tr><td>4</td><td>1.11</td><td>1.14</td><td>83%</td></tr><tr><td>5</td><td>1.05</td><td>1.08</td><td>84%</td></tr></tbody></table></div>
+ <p class="sub">Error is root mean squared, so big misses count more. The simple average is a three-year weighted WAR adjusted for age. SAM beats it by only a few percent: single seasons are hard to predict, and the ranges matter as much as the middle number.</p>
+
+ <h2>3. Turning wins into dollars</h2>
+ <p>The price of one win is taken from free agent contracts: money above the league minimum, divided by the WAR projected over those deals. The average of the 2024 to 2026 offseasons is about <b>$13.6M per win</b>.</p>
+ <div class="formula">SAM value = league minimum × years + price of a win × projected WAR</div>
+ <p>It is shown per year, over the years left on a deal (at most eight). Years after the fifth assume a 15% decline each season. Because the price is measured in this site's own WAR, it is not comparable with other published prices of a win. The separate "market guess" estimates what similar players have actually signed for.</p>
+
+ <h2>4. What the club pays</h2>
+ <ul>
+  <li><b>Signed deals</b> come from a free agent contract list and from extensions gathered from public reports. The list of extensions is incomplete.</li>
+  <li><b>Before arbitration,</b> pay is the league minimum. Service time is estimated from game logs and can be about half a year high.</li>
+  <li><b>Arbitration years</b> are estimated from 2006 to 2016 salaries, scaled to today's prices. Tested on 2011 to 2016, the typical miss was $0.82M (28%). Nothing newer has been tested.</li>
+  <li><b>Deferred money</b> is discounted to today's value, using published figures where found and 4.4% a year otherwise. Only some deals have terms on file.</li>
+  <li><b>Cash from a former club</b> is taken off where an amount was reported, spread evenly over the seasons it covers.</li>
+  <li><b>Luxury tax</b> is optional. It applies the expired 2026 rules to 2027, so it is a what-if, and some clubs' rates are assumed.</li>
+ </ul>
+ <p><b>Difference</b> is SAM value minus pay. Positive means the club gets more than it pays for.</p>
+
+ <h2>What SAM does not see</h2>
+ <p>Medical history, defense, velocity and other tracking data, marketing and ticket value, or what a club needs at a position. Treat a gap between SAM value and pay as a question to look into, not a verdict.</p>
+
+ <h2>Data and credits</h2>
+ <p>Statistics: Retrosheet. Arbitration salaries: Lahman Baseball Database. Player ID matching: Chadwick Bureau register. Photos: Wikimedia Commons, credited on each player page. Team logos belong to MLB and its clubs. This is a portfolio demo and is not affiliated with MLB.</p>
+</article>
+<section id="playerView">
+ <div class="player">
+  <div>
+   <div class="id"><div><h1 id="name"></h1><div class="caps" id="meta"></div></div><div id="face"></div></div>
+   <div class="key"><span><i style="background:var(--purple)"></i>Low</span><span><i></i>Avg.</span><span><i style="background:var(--green)"></i>Good</span></div>
+   <div class="sub">Weighted average of the past three seasons. Dots show the percentile among current players of the same type.</div>
+   <div class="pct" id="pct"></div>
+   <div class="sub" id="credit" style="margin-top:14px"></div>
+  </div>
+  <div>
+   <div class="proj"><h2>Wins above replacement projection</h2><div class="caps" id="headline"></div><div id="war"></div>
+    <label class="sub"><input type="checkbox" id="past"> Show what the model said 1 to 3 seasons ago</label></div>
+   <h2 class="caps-title">Performance of the 10 most comparable players</h2>
+   <div class="sub">The line marks the season that matches this player today.</div>
+   <div class="comps" id="comps"></div>
+  </div>
+ </div>
+ <div class="day"><h2>Playing time and quality</h2><div class="sub">History, then what the similar players averaged.</div></div>
+ <div class="cards"><div class="proj" id="games"></div><div class="proj" id="rate"></div></div>
+ <div id="dealBlock"><div class="day"><h2>Actual contract, beside SAM value</h2></div><div class="cards" id="dealCard"></div><div class="sub" id="chartNote"></div><div class="stats" id="deal"></div><div class="sub" id="dealNote"></div></div>
+ <div id="controlBlock" class="scroll"><div class="day"><h2>Team control</h2><div class="sub" id="controlNote"></div></div><table id="control"></table></div>
+ <div id="verdictBlock"><div class="day"><h2>Is this contract saving or costing money?</h2></div><div id="verdict"></div></div>
+ <div class="day"><h2 id="salaryTitle">Salary, if a free agent</h2></div><div class="lengths" id="lengths"></div><div class="stats" id="money"></div><div class="sub" id="rangeKey"></div>
+ <div class="day"><h2>How the 50 most similar players turned out</h2><div class="sub">Share of them at each level of WAR in each of the next five seasons.</div></div>
+ <div class="chartbox" id="outcomes"></div>
+ <div class="day"><h2>Projection by season</h2></div>
+ <div class="scroll"><table id="bySeason"></table></div>
+ <div class="sub">* What the similar players averaged in years when they played a mostly full season. It leaves out injuries, so it is rosier than the projection and is not used for salary.</div>
+</section>
+</main>
+<footer>WAR is a homemade, simplified version with no fielding skill. Free-agent deals come from a contract spreadsheet; extensions were collected from public reports and may be incomplete. ~ marks an estimated end year. One-year arbitration salaries are not included. Salary figures are model estimates. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org". Player photos are from Wikimedia Commons; each player page credits its photo.</footer>
+<div id="tip"></div>
+<script>
+const D=__DATA__,$=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+let cur,len;
+const GREEN="#1f5c3d",PURPLE="#6a3d9a";
+function el(parent,tag,attrs={},text){const e=parent.namespaceURI===NS||tag==="svg"?document.createElementNS(NS,tag):document.createElement(tag);
+ for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;parent.appendChild(e);return e}
+function showTip(ev,text){const t=$("tip");t.textContent=text;t.style.display="block";t.style.left=Math.min(ev.clientX+12,innerWidth-230)+"px";t.style.top=ev.clientY+12+"px"}
+const hideTip=()=>$("tip").style.display="none";
+function tip(node,text){node.addEventListener("pointermove",ev=>showTip(ev,text));node.addEventListener("pointerleave",hideTip)}
+function table(id,head,rows){const t=$(id);t.replaceChildren();const h=el(el(t,"thead"),"tr");head.forEach(x=>el(h,"th",{},x));
+ const b=el(t,"tbody");rows.forEach(r=>{const tr=el(b,"tr");r.forEach(x=>el(tr,"td",{},x))})}
+const f=v=>v.toFixed(1);
+const plain=s=>s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const open_=p=>{location.hash=encodeURIComponent(p.name)};
+// green for good, purple for bad, stronger the further from zero
+const shade=(v,full)=>v===null?"":`rgba(${v>=0?"31,92,61":"106,61,154"},${(Math.min(Math.abs(v)/full,1)*.42+.03).toFixed(2)})`;
+
+// A line chart in the house style: history solid, projection dotted, likely range as grey bars
+function chart(box,p,c){const W=640,H=c.h,L=44,R=16,T=26,B=H-34;
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":c.title});
+ const a0=c.actual[0][0],a1=p.age+5,x=a=>L+22+(a-a0)/(a1-a0)*(W-L-R-44),y=v=>B-(v-c.lo)/(c.hi-c.lo)*(B-T),year=a=>D.season-(p.age-a);
+ for(let v=c.lo;v<=c.hi;v+=c.step){el(s,"line",{x1:L,x2:W,y1:y(v),y2:y(v),stroke:v===0?"#444":"#d2d2d2"});el(s,"text",{x:L-8,y:y(v)+4,"font-size":13,"text-anchor":"end",fill:"#444"},v)}
+ const n=a1-a0+1,every=n>12?2:1;
+ for(let a=a0;a<=a1;a++){el(s,"line",{x1:x(a),x2:x(a),y1:T,y2:B+6,stroke:"#d8d8d8"});
+  if((a1-a)%every===0)el(s,"text",{x:x(a),y:H-10,"font-size":13,"text-anchor":"middle",fill:"#333"},"’"+String(year(a)).slice(2))}
+ el(s,"line",{x1:x(p.age),x2:x(p.age),y1:T-14,y2:B+6,stroke:"#222","stroke-width":1.5});
+ (c.band||[]).forEach(([a,lo,hi])=>el(s,"rect",{x:x(a)-11,y:y(hi),width:22,height:Math.max(y(lo)-y(hi),1),fill:PURPLE,opacity:.13}));
+ const path=pts=>"M"+pts.map(([a,v])=>x(a)+","+y(v)).join("L");
+ (c.views||[]).forEach(pts=>el(s,"path",{d:path(pts),fill:"none",stroke:"#999","stroke-width":1.5,"stroke-dasharray":"5 4"}));
+ el(s,"path",{d:path(c.actual),fill:"none",stroke:"#222","stroke-width":5,"stroke-linejoin":"round","stroke-linecap":"round"});
+ el(s,"path",{d:path(c.ahead),fill:"none",stroke:GREEN,"stroke-width":5,"stroke-linecap":"round","stroke-dasharray":"0 10"});
+ const pts=[...c.actual,...c.ahead.slice(1)];
+ pts.forEach(([a,v])=>{const future=a>p.age;el(s,"circle",{cx:x(a),cy:y(v),r:6,fill:future?GREEN:"#222",stroke:"#fff","stroke-width":2});
+  if(future||a>p.age-(n>12?1:4))el(s,"text",{x:x(a),y:y(v)-13,"font-size":14,"text-anchor":"middle",fill:"#222",stroke:"#fff","stroke-width":4,"paint-order":"stroke"},c.fmt(v))});
+ pts.forEach(([a,v])=>tip(el(s,"circle",{cx:x(a),cy:y(v),r:13,fill:"transparent"}),c.text(a,v)))}
+
+function career(p){const now=p.hist[p.hist.length-1];
+ const actual=k=>p.hist.map(h=>[h[0],h[k+1]]),join=k=>[p.age,now[k+1]];
+ const range=(vals,step,top)=>{const lo=Math.floor(Math.min(0,...vals)/step)*step;return{lo,hi:Math.ceil(Math.max(top,...vals)/step)*step,step}};
+ const proj=i=>p.proj.map((r,h)=>[p.age+h+1,r[i]]);
+ const views=!$("past").checked?[]:p.views.map(([lag,pts])=>{const start=p.hist.find(h=>h[0]===p.age-lag);
+  return start?[[start[0],start[1]],...pts.filter(([o])=>o>-lag).map(([o,w])=>[p.age+o,w])]:[]}).filter(v=>v.length);
+ ["war","games","rate"].forEach(id=>$(id).replaceChildren());
+ chart($("war"),p,{title:"WAR by season",h:400,actual:actual(0),ahead:[join(0),...proj(1)],band:p.proj.map((r,h)=>[p.age+h+1,r[0],r[2]]),views,fmt:f,
+  ...range([...actual(0).map(q=>q[1]),...p.proj.flatMap(r=>[r[0],r[2]]),...views.flat().map(q=>q[1])],2,8),
+  text:(a,v)=>{const r=p.proj[a-p.age-1];return r?`${D.season+a-p.age}, age ${a}\n${f(v)} WAR projected\nrange ${f(r[0])} to ${f(r[2])}`:`${D.season+a-p.age}, age ${a}\n${f(v)} WAR`}});
+ [["games",1,"Games played","Games",p.type==="pitcher"?40:160,p.type==="pitcher"?20:40,v=>Math.round(v)],["rate",2,"Quality when playing","WAR per full season",4,2,f]].forEach(([id,k,title,unit,top,step,fmt])=>{
+  el($(id),"h2",{},title);el($(id),"div",{class:"caps"},unit);
+  const ahead=p.similar[k];
+  chart($(id),p,{title,h:400,actual:actual(k),ahead:[join(k),...ahead],fmt,...range([...actual(k),...ahead].map(q=>q[1]),step,top),
+   text:(a,v)=>`${D.season+a-p.age}, age ${a}\n${fmt(v)} ${unit}${a>p.age?"\n(similar players' average)":""}`})})}
+
+function mini(box,line){const s=el(box,"svg",{viewBox:"0 0 150 88","aria-label":"WAR around the matching season"});
+ const hi=Math.max(8,...line.map(q=>q[1])),x=k=>24+(k+3)/8*122,y=v=>72-(Math.max(v,-2))/hi*62;
+ for(let k=-3;k<=5;k++)el(s,"line",{x1:x(k),x2:x(k),y1:6,y2:78,stroke:k===0?"#222":"#ddd"});
+ [0,Math.round(hi/2),Math.round(hi)].forEach(v=>{el(s,"line",{x1:24,x2:146,y1:y(v),y2:y(v),stroke:v?"#ddd":"#222"});el(s,"text",{x:18,y:y(v)+3,"font-size":10,"text-anchor":"end"},v)});
+ el(s,"path",{d:"M"+line.map(([k,v])=>x(k)+","+y(v)).join("L"),fill:"none",stroke:"#222","stroke-width":3,"stroke-linejoin":"round"});
+ tip(s,line.map(([k,v])=>`${k>0?"+"+k:k}: ${f(v)} WAR`).join("\n"))}
+
+function comparisons(p){$("comps").replaceChildren();p.comps.forEach((c,i)=>{const d=el($("comps"),"div",{class:"comp"});el(d,"b",{},i+1);
+ const t=el(d,"div");el(t,"strong",{},c[0]);el(t,"div",{class:"caps"},`Year: ${c[1]}`);el(t,"div",{class:"caps"},`Age: ${c[2]}`);el(t,"div",{class:"caps"},`Similarity: ${p.alike[i][0]}`);mini(d,p.alike[i][1])})}
+
+function percentiles(p){$("pct").replaceChildren();let group,i=0;p.about.stats.forEach(([g,label,value,pct,good])=>{
+ if(g!==group){group=g;el($("pct"),"h3",{},g)}
+ const r=el($("pct"),"div",{class:"r"});el(r,"div",{},label);el(r,"div",{},value);const cell=el(r,"div");
+ const score=good<0?100-pct:pct,fill=!good?"#fff":score>=67?GREEN:score<=33?PURPLE:"#fff";
+ const dot=el(cell,"span",{class:"dot",style:`left:${Math.max(4,Math.min(96,pct))}%;background:${fill}`});tip(cell,`${pct}th percentile`)})}
+
+function outcomes(p){$("outcomes").replaceChildren();const W=1100,H=360,L=54,B=322,T=14;
+ const names=["did not play","under 1 WAR","1 to 3 WAR","3+ WAR"],fill=["#c9b8dd","#e7deef","#a9cbb9",GREEN];
+ const key=el($("outcomes"),"div",{class:"caps",style:"display:flex;gap:18px;flex-wrap:wrap"});
+ [3,2,1,0].forEach(k=>{const s=el(key,"span");el(s,"span",{class:"dot",style:`background:${fill[k]}`});s.append(names[k])});
+ const s=el($("outcomes"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"How similar players turned out"}),y=v=>B-v/100*(B-T);
+ [0,25,50,75,100].forEach(v=>{el(s,"line",{x1:L,x2:W,y1:y(v),y2:y(v),stroke:v?"#d2d2d2":"#222"});el(s,"text",{x:L-8,y:y(v)+4,"font-size":13,"text-anchor":"end"},v+"%")});
+ p.outcomes.forEach((o,h)=>{const step=(W-L)/5,x=L+h*step+step/2-60;let v=0;
+  [3,2,1,0].forEach(k=>{if(!o[k])return;const top=Math.min(v+o[k],100),hgt=y(v)-y(top);tip(el(s,"rect",{x,y:y(top),width:120,height:Math.max(hgt-2,1),fill:fill[k]}),`${o[k]}% ${names[k]}`);
+   if(hgt>=18)el(s,"text",{x:x+60,y:y(top)+hgt/2+5,"font-size":15,fill:k===3?"#fff":"#222","text-anchor":"middle"},o[k]+"%");v=top});
+  el(s,"text",{x:x+60,y:H-12,"font-size":15,"text-anchor":"middle"},D.season+h+1)})}
+
+// +/- against SAM value, placed among the contracts that pay about the same
+function verdict(p){const r=rows.find(x=>x.p===p),box=$("verdict");$("verdictBlock").hidden=r.gap===null;box.replaceChildren();if(r.gap===null)return;
+ const peers=rows.filter(x=>x!==r&&x.gap!==null&&x.estimated===r.estimated).sort((a,b)=>Math.abs(a.aav-r.aav)-Math.abs(b.aav-r.aav)).slice(0,40);
+ const pays=[r.aav,...peers.map(x=>x.aav)],beat=Math.round(peers.filter(x=>x.gap<r.gap).length/peers.length*100),n=r.left;
+ const top=el(box,"div",{class:"verdict "+(r.gap>=0?"saves":"costs")});
+ el(top,"b",{},signedMoney(r.gap));el(top,"span",{},`a year ${r.gap>=0?"saved":"over SAM value"} · ${signedMoney(r.gapAll)} over ${n} year${n>1?"s":""} left`);
+ const W=440,H=104,L=10,R=10,y=58,reach=Math.ceil(Math.max(Math.abs(r.gap),...peers.map(x=>Math.abs(x.gap)))/10)*10||10,x=v=>L+(v+reach)/(2*reach)*(W-L-R);
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Where this contract sits among contracts of this size",style:"max-width:440px"});
+ const g=el(el(s,"defs"),"linearGradient",{id:"worth"});[[0,PURPLE],[50,"#eeeeee"],[100,GREEN]].forEach(([o,c])=>el(g,"stop",{offset:o+"%","stop-color":c}));
+ el(s,"rect",{x:L,y:y-7,width:W-L-R,height:14,rx:7,fill:"url(#worth)"});
+ peers.forEach(q=>{const c=el(s,"line",{x1:x(q.gap),x2:x(q.gap),y1:y+11,y2:y+19,stroke:"#777","stroke-width":1.5});tip(c,`${q.name}\n${signedMoney(q.gap)} a year`)});
+ el(s,"line",{x1:x(0),x2:x(0),y1:y-11,y2:y+21,stroke:"#222","stroke-width":1,"stroke-dasharray":"3 3"});
+ // the player's round headshot marks the spot; initials show if there is no photo
+ const m=x(r.gap),cy=20;el(s,"line",{x1:m,x2:m,y1:cy+16,y2:y+9,stroke:"#222","stroke-width":2.5});
+ el(s,"circle",{cx:m,cy,r:17,fill:team(p)[1]});el(s,"text",{x:m,y:cy+4,"text-anchor":"middle",fill:"#fff","font-size":12,"font-weight":700},p.name.split(" ").map(w=>w[0]).slice(0,2).join(""));
+ if(p.photo){el(el(el(s,"defs"),"clipPath",{id:"spot"}),"circle",{cx:m,cy,r:17});
+  const img=el(s,"image",{x:m-17,y:cy-17,width:34,height:34,preserveAspectRatio:"xMidYMin slice","clip-path":"url(#spot)"});img.addEventListener("error",()=>img.remove());img.setAttribute("href",p.photo[0])}
+ tip(el(s,"circle",{cx:m,cy,r:17,fill:"transparent",stroke:"#222","stroke-width":2}),`${p.name}\n${signedMoney(r.gap)} a year`);
+ [[L,"start",`−$${reach}M costs`],[x(0),"middle","Even"],[W-R,"end",`saves +$${reach}M`]].forEach(([v,anchor,label])=>el(s,"text",{x:v,y:H-8,"font-size":11,"text-anchor":anchor,fill:"#666"},label));
+ el(box,"div",{class:"sub"},`Better value than ${beat}% of the ${peers.length} ${r.estimated?"team-controlled players":"signed deals"} closest in pay ($${f(Math.min(...pays))}M to $${f(Math.max(...pays))}M a year), shown as ticks. SAM value $${f(r.value)}M against ${r.estimated?"likely":"actual"} pay of $${f(r.aav)}M${$("fTax").checked&&r.tax?`, plus $${f(r.tax)}M luxury tax`:""}.`)}
+
+function salaryCard(p){const [value,low,high,market]=p.money[len-1];
+ $("lengths").replaceChildren();p.money.forEach((_,i)=>{const b=el($("lengths"),"button",{"aria-pressed":i+1===len},`${i+1} yr${i+1===p.years?" (typical)":""}`);b.onclick=()=>{len=i+1;salaryCard(p)}});
+ $("money").replaceChildren();[["Recommended, per year",`$${f(value)}M`],["Market guess, per year",`$${f(market)}M`],["Recommended total",`$${Math.round(value*len)}M`]]
+  .forEach(([k,v])=>{const d=el($("money"),"div");el(d,"span",{class:"caps"},k);el(d,"b",{},v)});rangePlot(p)}
+
+// Box plot of the yearly value across the similar players' careers
+function rangePlot(p){const[value,low,high,market,p10,median,p90]=p.money[len-1],money_=$("money");
+ const box=document.createElement("div");money_.insertBefore(box,money_.children[1]);el(box,"span",{class:"caps"},"Value range, per year");
+ const marks=[["SAM value",value,"#222"],["Market guess",market,PURPLE],...(p.deal?[["Club pays",cost(p.deal),"#b00020"]]:[])];
+ const W=280,H=54,y=34,min=Math.min(p10,...marks.map(m=>m[1])),max=Math.max(p90,...marks.map(m=>m[1])),x=v=>58+(v-min)/(max-min||1)*(W-116);
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Box plot of yearly value"});
+ el(s,"line",{x1:x(p10),x2:x(p90),y1:y,y2:y,stroke:"#222","stroke-width":1.5});
+ [p10,p90].forEach(v=>el(s,"line",{x1:x(v),x2:x(v),y1:y-8,y2:y+8,stroke:"#222","stroke-width":1.5}));
+ el(s,"rect",{x:x(low),y:y-13,width:Math.max(x(high)-x(low),2),height:26,fill:GREEN,"fill-opacity":.28,stroke:GREEN,"stroke-width":1.5});
+ el(s,"line",{x1:x(median),x2:x(median),y1:y-13,y2:y+13,stroke:GREEN,"stroke-width":3});
+ marks.forEach(([name,v,color])=>{const c=el(s,"circle",{cx:x(v),cy:y,r:5.5,fill:color,stroke:"#fff","stroke-width":1.5});tip(c,`${name}: $${f(v)}M`)});
+ el(s,"text",{x:x(low),y:14,"font-size":13,"font-weight":700,"text-anchor":"end"},`$${f(low)}M`);
+ el(s,"text",{x:x(high),y:14,"font-size":13,"font-weight":700,"text-anchor":"start"},`$${f(high)}M`);
+ const key=$("rangeKey");key.replaceChildren();
+ marks.forEach(([name,v,color])=>{el(key,"span",{class:"dot",style:`background:${color}`});key.append(`${name} $${f(v)}M \u00a0\u00a0 `)});
+ key.append(`Box: middle half. Line: median. Whiskers: 10th to 90th, $${f(p10)}M to $${f(p90)}M.`)}
+
+// Logos and headshots are loaded from MLB's image servers, not stored here.
+// They are MLB's and the players' property: get permission before publishing.
+const LOGO={LAA:108,ARI:109,BAL:110,BOS:111,CHC:112,CIN:113,CLE:114,COL:115,DET:116,HOU:117,KC:118,LAD:119,WSH:120,NYM:121,ATH:133,PIT:134,SD:135,SEA:136,SF:137,STL:138,TB:139,TEX:140,TOR:141,MIN:142,PHI:143,ATL:144,CWS:145,MIA:146,NYY:147,MIL:158};
+function image(parent,cls,src,alt,fallback){const i=el(parent,"img",{class:cls,alt,loading:"lazy"});i.onerror=()=>{const n=fallback();i.replaceWith(n)};i.src=src;return i}
+// the team's logo, or its letters on its colour if the logo cannot load
+function logo(parent,p){const[code,colour]=team(p),letters=()=>{const s=document.createElement("span");s.className="badge";s.style.background=colour;s.textContent=code;return s};
+ if(!LOGO[code])return parent.appendChild(letters());return image(parent,"logo",`https://www.mlbstatic.com/team-logos/${LOGO[code]}.svg`,code,letters)}
+// the player's headshot, or his initials
+// Off for now: in December 2026 MLB's servers return a blank graphic for every player. Set true to retry.
+const MLB_PHOTOS=false;
+function face(parent,p,cls){const initials=()=>{const s=document.createElement("span");s.className="initials "+cls;s.style.background=team(p)[1];s.textContent=p.name.split(" ").map(w=>w[0]).slice(0,2).join("");return s};
+ if(p.photo)return image(parent,"shot "+cls,cls==="small"?p.photo[0].replace("/250px-","/120px-"):p.photo[0],p.name,initials);
+ if(!MLB_PHOTOS||!p.mlbam)return parent.appendChild(initials());
+ return image(parent,"shot "+cls,`https://img.mlbstatic.com/mlb-photos/image/upload/w_213,q_auto:good/v1/people/${p.mlbam}/headshot/67/current`,p.name,initials)}
+
+// ---- contract cards ----
+const rank=(list,v)=>Math.round(list.filter(x=>x<=v).length/list.length*100);
+function pills(box,r){const wars=rows.map(x=>x.war),ages=rows.map(x=>-x.p.age),gaps=rows.filter(x=>x.p.deal).map(x=>x.gap);
+ const d=el(box,"div",{class:"pills"});[["Quality",rank(wars,r.war)],["Youth",rank(ages,-r.p.age)],["Value",rank(gaps,r.gap)]].forEach(([k,v])=>{
+  const c=el(d,"div",{},k);el(c,"b",{style:`background:rgba(106,61,154,${(v/100*.7+.08).toFixed(2)});color:${v>55?"#fff":"#222"}`},v);tip(c,`${v}th percentile`)})}
+function card(box,title,r,click){const d=r.p.deal,g=el(box,"div",{class:"game"});if(title)el(g,"h3",{},title);
+ const head=el(g,"div",{class:"head"});[r.team+" · through "+d.end,"Per year",`Total, ${d.left} yr left`].forEach(x=>el(head,"span",{},x));
+ const b=el(g,"div",{class:"box"}),mine=ours(r.p),paid=cost(d),top=Math.max(mine,paid,1);
+ [["SAM value",mine],["Club pays",paid]].forEach(([label,v])=>{const row=el(b,"div",{class:"row"});
+  const who=el(row,"span");logo(who,r.p);who.append(label);
+  el(row,"span",{style:`background:rgba(31,92,61,${(v/top*.45).toFixed(2)})`},`$${f(v)}M`);el(row,"span",{},`$${Math.round(v*d.left)}M`)});
+ pills(b,r);if(click)b.onclick=()=>open_(r.p);return g}
+
+const INFLATION=.03; // assumed yearly rise in prices
+// Season by season: what the deal pays, what that is worth after inflation, and SAM value.
+// SAM value uses today's price of a win, so it is already in today's money.
+function contractChart(p){const d=p.deal,box=el($("dealCard"),"div",{class:"season"});el(box,"h3",{},"Season by season");
+ let war=0;const tax=rate(p),years=Array.from({length:d.left},(_,i)=>{war=i<p.proj.length?Math.max(p.proj[i][1],0):war*.85;
+  const real=cost(d)/Math.pow(1+INFLATION,i+1);return{year:D.season+i+1,war,paid:cost(d),real,taxed:real*(1+tax),sam:D.minimum+D.price*war}});
+ const lines=[["SAM value","sam",GREEN,""],["Pay","paid","#999",""],["Pay after inflation","real","#222",""],...(tax?[["With luxury tax","taxed",PURPLE,"2 5"]]:[])];
+ const key=el(box,"div",{class:"sub",style:"display:flex;gap:14px;flex-wrap:wrap"});
+ lines.forEach(([name,,color,dash])=>{const k=el(key,"span");el(k,"i",{style:`display:inline-block;width:18px;margin-right:5px;vertical-align:middle;border-top:3px ${dash?"dotted":"solid"} ${color}`});k.append(name)});
+ const out=years.findIndex(r=>r.sam<r.real);
+ const plot=el(box,"div",{class:"plot"}),draw=()=>{const W=plot.clientWidth,H=plot.clientHeight;if(!W||!H)return;plot.replaceChildren();
+ const L=42,R=12,T=18,B=H-20,n=years.length,x=i=>n>1?L+14+i/(n-1)*(W-L-R-28):(L+W-R)/2;
+ const top=Math.max(...years.flatMap(r=>lines.map(l=>r[l[1]]))),step=top>80?40:top>40?20:10,hi=Math.ceil(top/step)*step,y=v=>B-v/hi*(B-T);
+ const s=el(plot,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Contract by season against SAM value"});
+ for(let v=0;v<=hi;v+=step){el(s,"line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v?"#ddd":"#444"});el(s,"text",{x:L-6,y:y(v)+4,"font-size":12,"text-anchor":"end",fill:"#666"},`$${v}M`)}
+ years.forEach((r,i)=>{if(n<=9||i%2===0)el(s,"text",{x:x(i),y:H-4,"font-size":12,"text-anchor":"middle",fill:"#333"},"’"+String(r.year).slice(2))});
+ // the first season SAM value falls below what the pay is worth
+ if(out>=0){const edge=out?(x(out-1)+x(out))/2:L;el(s,"rect",{x:edge,y:T,width:W-R-edge,height:B-T,fill:PURPLE,opacity:.08});
+  el(s,"line",{x1:edge,x2:edge,y1:T-6,y2:B,stroke:PURPLE,"stroke-width":2});
+  el(s,"text",{x:edge<W*.6?edge+6:edge-6,y:T-7,"font-size":12,"font-weight":700,fill:PURPLE,"text-anchor":edge<W*.6?"start":"end"},`Not worth it from ${years[out].year}`)}
+ else el(s,"text",{x:L+6,y:T-7,"font-size":12,"font-weight":700,fill:GREEN},"Worth it in every season left");
+ lines.forEach(([,k,color,dash])=>{el(s,"path",{d:"M"+years.map((r,i)=>x(i)+","+y(r[k])).join("L"),fill:"none",stroke:color,"stroke-width":k==="paid"?2:3,"stroke-linecap":"round",...(dash?{"stroke-dasharray":dash}:{})});
+  years.forEach((r,i)=>el(s,"circle",{cx:x(i),cy:y(r[k]),r:3.5,fill:color}))});
+ years.forEach((r,i)=>{const w=n>1?(W-L-R)/n:80;tip(el(s,"rect",{x:x(i)-w/2,y:T,width:w,height:B-T,fill:"transparent"}),`${r.year}\n${f(r.war)} WAR projected\nSAM value $${f(r.sam)}M\nPay $${f(r.paid)}M\nAfter inflation $${f(r.real)}M${tax?`\nWith tax $${f(r.taxed)}M`:""}`)});
+ };
+ new ResizeObserver(draw).observe(plot);
+ const n=years.length,need=v=>Math.max(0,(v-D.minimum)/D.price);
+ $("chartNote").textContent=(`To earn the pay after inflation he needs ${f(need(years[n-1].real))} to ${f(need(years[0].real))} WAR a season${out>=0?`; he is projected for ${f(years[out].war)} in ${years[out].year}`:""}. Pay is the average per year, not the yearly schedule. Inflation is assumed at ${INFLATION*100}%.${tax?" Tax does not move the line.":""}${n>5?" Seasons after the fifth assume a 15% yearly decline.":""}`)}
+
+function dealCard(p){const d=p.deal;$("dealBlock").hidden=!d;$("salaryTitle").textContent=d?"SAM value at other contract lengths":"Open market value, if a free agent";if(!d)return;
+ $("dealCard").replaceChildren();card($("dealCard"),p.name,rows.find(r=>r.p===p));contractChart(p);
+ $("deal").replaceChildren();[["Actual, average per year",`$${f(d.aav)}M`],...(d.aav_now?[["In today's money, after deferrals",`$${f(d.aav_now)}M`]]:[]),[`SAM value per year, ${Math.min(d.left,8)} yr`,`$${f(ours(p))}M`],["Saves (+) or costs (−)",gap(p)],["Options and opt-outs",terms(d)],...(d.cash_yr?[[`Paid by the ${d.cash_from}, per year`,`$${f(d.cash_yr)}M`],["Net to this club, per year",`$${f(cost(d))}M`]]:[]),...(rate(p)?[["Luxury tax on top, per year",`$${f(cost(d)*rate(p))}M`],["Cost to the club with tax",`$${f(cost(d)*(1+rate(p)))}M`]]:[])]
+  .forEach(([k,v])=>{const box=el($("deal"),"div");el(box,"span",{class:"caps"},k);el(box,"b",{},v)});
+ $("dealNote").textContent=`${d.extension?"Extension":"Free-agent deal"}: ${d.years} years, $${f(d.total)}M, ${d.extension?"signed "+d.signed+", runs through "+(d.estimated?"about ":""):d.signed+" to "}${d.end}${d.club?", "+d.club:""}. SAM value covers the ${d.left} season${d.left>1?"s":""} from ${D.season+1}${d.left>8?" (first 8)":""}; the actual average is over the whole deal.`+(rate(p)?` Tax assumes a ${Math.round(rate(p)*100)}% rate for ${team(p)[0]}${TAX[team(p)[0]][1]?"":" (partly assumed)"}; the difference above leaves it out.`:"");
+ if(d.source){$("dealNote").append(" ");el($("dealNote"),"a",{href:d.source,target:"_blank",rel:"noopener"},d.checked?"Source":"Source (from a search summary, not opened)")}
+ if(d.cash_yr){$("dealNote").append(` The ${d.cash_from} are reported to cover $${f(d.cash)}M, spread evenly here as an assumption. `);el($("dealNote"),"a",{href:d.cash_source,target:"_blank",rel:"noopener"},d.cash_read?"Cash source":"Cash source (from a search summary, not opened)")}
+ if(d.aav_now){$("dealNote").append(` ${d.deferred?`$${f(d.deferred)}M is deferred. `:""}Today's value is ${d.how}. `);el($("dealNote"),"a",{href:d.defer_source,target:"_blank",rel:"noopener"},"Deferral source")}}
+
+function controlCard(p){const c=p.control;$("controlBlock").hidden=!c;if(!c)return;
+ $("controlNote").textContent=`About ${f(p.service)} years of service; free agent after ${c[c.length-1][0]} if every season is a full one.`;
+ table("control",["Season","Status","Projected WAR","SAM value","Likely pay","Saves or costs"],c.map(y=>[y[0],y[1],f(y[2]),money(y[3]),money(y[4]),`${y[3]>=y[4]?"Saves":"Costs"} $${f(Math.abs(y[3]-y[4]))}M`]));
+ [...$("control").tBodies[0].rows].forEach((tr,i)=>tr.cells[5].style.background=shade(c[i][3]-c[i][4],30))}
+
+const category=(p)=>{const w=p.proj[0][1];return w>=4?"Star":p.age<=25&&w>=1.5?"Up-and-comer":w>=2?(p.age>=33?"Veteran regular":"Solid regular"):p.age>=33?"Late career":p.age<=25?"Prospect":"Role player"};
+const HAND={R:"right",L:"left",B:"both"};
+function show(p){cur=p;len=Math.min(p.years,8);const a=p.about;
+ $("name").textContent=p.name;$("meta").replaceChildren();[D.clubs[p.team]||p.team,p.type==="pitcher"?"Pitcher":"Position player",`${p.age} years old in ${D.season}`,a.bats?`Bats ${HAND[a.bats]}, throws ${HAND[a.throws]}`:""].forEach(x=>el($("meta"),"div",{},x));
+ $("face").replaceChildren();face($("face"),p,"big");logo($("meta").firstChild,p);$("meta").firstChild.prepend($("meta").firstChild.lastChild);
+ $("credit").replaceChildren();if(p.photo){const[,artist,licence,page]=p.photo;$("credit").append(`Photo: ${artist}, ${licence}, cropped. `);el($("credit"),"a",{href:page,target:"_blank",rel:"noopener"},"Wikimedia Commons")}
+ $("headline").replaceChildren();[["Category: ",category(p)],["5-yr market value: ",`$${f(p.money[4][0]*5)}M`]].forEach(([k,v])=>{const d=el($("headline"),"div");d.append(k);el(d,"b",{},v)});
+ el($("headline"),"div",{style:"text-transform:none;font-size:12px"},"Shaded bars: 80% likely range. Dotted: projection.");
+ percentiles(p);career(p);comparisons(p);outcomes(p);
+ table("bySeason",["Season","Low","Projected","High","Proj. from historical stats","Proj. from similar players","If healthy*"],p.proj.map((r,h)=>[D.season+h+1,f(r[0]),f(r[1]),f(r[2]),f(r[3]),f(r[4]),p.healthy[h]===null?"–":f(p.healthy[h])]));
+ salaryCard(p);dealCard(p);controlCard(p);verdict(p)}
+const TEAMS={ANA:["LAA","#ba0021"],ARI:["ARI","#a71930"],ATH:["ATH","#003831"],ATL:["ATL","#13274f"],BAL:["BAL","#c74a00"],BOS:["BOS","#a1242b"],CHA:["CWS","#27251f"],CHN:["CHC","#0e3386"],CIN:["CIN","#a3001f"],CLE:["CLE","#00385d"],COL:["COL","#33006f"],DET:["DET","#0c2340"],HOU:["HOU","#b94d0c"],KCA:["KC","#004687"],LAN:["LAD","#005a9c"],MIA:["MIA","#0077a8"],MIL:["MIL","#12284b"],MIN:["MIN","#002b5c"],NYA:["NYY","#0c2340"],NYN:["NYM","#002d72"],PHI:["PHI","#b0141f"],PIT:["PIT","#27251f"],SDN:["SD","#2f241d"],SEA:["SEA","#0c5c56"],SFN:["SF","#b8480d"],STL:["STL","#a01230"],SLN:["STL","#a01230"],TBA:["TB","#092c5c"],TEX:["TEX","#003278"],TOR:["TOR","#134a8e"],WAS:["WSH","#ab0003"]};
+const team=p=>TEAMS[p.team]||[p.team||"–","#6f8175"];
+const money=v=>v===null?"–":`$${f(v)}M`;
+const signedMoney=(v,cls)=>v===null?"–":`${v>=0?"+":"−"}$${Math.abs(v)>=100?Math.round(Math.abs(v)):f(Math.abs(v))}M`;
+// Tax on the next dollar a club spends, if the 2026 luxury tax rules carried into 2027:
+// base 20/30/50% by straight years over, plus 0/12/42.5/60% by how far over. Source for the
+// 2026 payers and rates: mlbtraderumors.com/2026/12/nine-teams-combine-for-record-502-9mm-in-luxury-tax-bills.html
+// true: tier and run of years both come from that article; false: part is assumed.
+const TAX={NYY:[1.10,true],PHI:[1.10,true],LAD:[1.10,false],NYM:[1.10,false],TOR:[1.10,false],CHC:[.42,true],SD:[.30,false],BOS:[.30,false],ATL:[.30,false]};
+const rate=p=>(TAX[team(p)[0]]||[0])[0];
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+// SAM value per year over the years the deal has left (we price at most 8)
+const ours=p=>p.money[Math.min(p.deal.left,8)-1][0];
+const terms=d=>[d.option?d.option+" option":null,d.optout?(d.optout==="Y"?"opt-out":d.optout==="1"?"1 opt-out":d.optout+" opt-outs"):null].filter(Boolean).join(", ")||"not listed";
+const cost=d=>(d.aav_now??d.aav)-(d.cash_yr||0);
+const gap=p=>{const g=ours(p)-cost(p.deal);return`${g>=0?"+":"−"}$${f(Math.abs(g))}M`};
+const buildRows=()=>D.players.map(p=>{const d=p.deal,c=p.control;let status,value,aav=null,total=null,left=null;
+ if(d){status="Signed";value=ours(p);aav=cost(d);total=d.total;left=d.left}
+ else if(c){status=c[0][1];value=mean(c.map(y=>y[3]));aav=mean(c.map(y=>y[4]));total=aav*c.length;left=c.length}
+ else{status="Free / unknown";value=p.money[Math.min(p.years,8)-1][0]}
+ const tax=aav===null?null:aav*rate(p),gap=aav===null?null:value-aav-($("fTax").checked?tax:0);
+ return{p,tax,name:p.name,team:team(p)[0],war:p.proj[0][1],status,value,aav,total,left,gap,gapAll:gap===null?null:gap*left,estimated:!d&&!!c}});
+// ---- home ----
+let rows,sortKey="war",sortDir=-1;
+const COLS=[["","",null],["Player","name",null],["Past and next","",null],["Next yr","war",r=>f(r.war)],["Status","status",r=>r.status],["SAM value","value",r=>money(r.value)],["Paid","aav",r=>money(r.aav)+(r.estimated?" est.":r.p.deal?.cash_yr?" net":r.p.deal?.aav_now?" adj.":"")],["Lux. tax","tax",r=>money(r.tax)],["All in","total",r=>money(r.total)+(r.estimated?" est.":"")],["Years","left",r=>r.left??"–"],["Per year","gap",r=>signedMoney(r.gap)],["Years left","gapAll",r=>signedMoney(r.gapAll)]];
+const GROUPS=[["",2],["WAR",2],["",1],["Money per year",3],["Contract",2],["Difference",2]];
+// Last five seasons (solid) and the next five (dotted), on one scale for everyone
+function spark(td,p){const s=el(td,"svg",{viewBox:"0 0 110 30","aria-label":"WAR, last seasons and projection"}),past=p.hist.filter(h=>h[0]>p.age-5),a0=p.age-4;
+ const x=a=>3+(a-a0)/9*104,y=w=>27-(Math.max(-1,Math.min(9,w))+1)/10*24,path=pts=>"M"+pts.map(([a,w])=>x(a)+","+y(w)).join("L");
+ el(s,"line",{x1:3,x2:107,y1:y(0),y2:y(0),stroke:"#ddd"});
+ el(s,"path",{d:path(past.map(h=>[h[0],h[1]])),fill:"none",stroke:"#222","stroke-width":2});
+ el(s,"path",{d:path([[p.age,p.war],...p.proj.map((r,i)=>[p.age+i+1,r[1]])]),fill:"none",stroke:GREEN,"stroke-width":2.5,"stroke-linecap":"round","stroke-dasharray":"0 4"})}
+
+function scatter(list){$("scatter").replaceChildren();const pts=list.filter(r=>r.p.deal).map(r=>({r,x:ours(r.p),y:cost(r.p.deal)+($("fTax").checked?r.tax:0)}));
+ if(!pts.length){el($("scatter"),"div",{class:"sub"},"No signed deals among the players shown.");return}
+ const W=1100,H=600,L=70,R=30,T=16,B=540,step=10,hi=Math.ceil(Math.max(...pts.flatMap(q=>[q.x,q.y]))/step)*step;
+ const s=el($("scatter"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"SAM value against pay, per year"}),x=v=>L+v/hi*(W-L-R),y=v=>B-v/hi*(B-T);
+ for(let v=0;v<=hi;v+=step){el(s,"line",{x1:x(v),x2:x(v),y1:T,y2:B,stroke:v?"#d6d6d6":"#222"});el(s,"line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:v?"#d6d6d6":"#222"});
+  el(s,"text",{x:x(v),y:B+20,"font-size":13,fill:"#888","text-anchor":"middle"},`$${v}M`);el(s,"text",{x:L-8,y:y(v)+4,"font-size":13,fill:"#888","text-anchor":"end"},`$${v}M`)}
+ el(s,"line",{x1:x(0),y1:y(0),x2:x(hi),y2:y(hi),stroke:"#222","stroke-width":3,"stroke-linecap":"round","stroke-dasharray":"0 7"});
+ el(s,"text",{x:x(hi*.93),y:y(hi*.93)-10,"font-size":14,"text-anchor":"middle",transform:`rotate(${-Math.atan((B-T)/(W-L-R))*180/Math.PI} ${x(hi*.93)} ${y(hi*.93)})`},"Even");
+ el(s,"text",{x:(L+W)/2,y:H-10,"font-size":15,"font-weight":700,"text-anchor":"middle"},"SAM value per year");
+ el(s,"text",{x:0,y:0,"font-size":15,"font-weight":700,"text-anchor":"middle",transform:`translate(16 ${(T+B)/2}) rotate(-90)`},"Club pays per year");
+ const by=[...pts].sort((a,b)=>(a.y-a.x)-(b.y-b.x)),named=new Set([...by.slice(0,6),...by.slice(-6)]),taken=[];
+ pts.forEach(q=>{const color=q.y>q.x?PURPLE:GREEN,strong=named.has(q);
+  const c=el(s,"circle",{cx:x(q.x),cy:y(q.y),r:7,fill:color,"fill-opacity":strong?.75:.28,stroke:color,"stroke-width":1.5,style:"cursor:pointer"});
+  tip(c,`${q.r.name}\nSAM value $${f(q.x)}M\nclub pays $${f(q.y)}M`);c.addEventListener("click",()=>{hideTip();open_(q.r.p)})});
+ named.forEach(q=>{const name=q.r.name.split(" ").slice(1).join(" ")||q.r.name,w=name.length*8.2,left=x(q.x)+12+w>W-R||[...named].some(o=>o!==q&&Math.abs(y(o.y)-y(q.y))<16&&x(o.x)>x(q.x)&&x(o.x)-x(q.x)<w+20);let ty=y(q.y)+5;const tx=left?x(q.x)-12-w:x(q.x)+12;
+  while(taken.some(([a,b,c])=>Math.abs(b-ty)<15&&tx<a+c&&a<tx+w))ty+=15;taken.push([tx,ty,w]);
+  el(s,"text",{x:tx,y:ty,"font-size":14,stroke:"#f0f0f0","stroke-width":4,"paint-order":"stroke","pointer-events":"none"},name)})}
+
+function cards(list){$("cards").replaceChildren();const signed=list.filter(r=>r.p.deal);if(!signed.length){el($("cards"),"div",{class:"sub"},"No signed deals among the players shown.");return}
+ const by=(k,dir)=>[...signed].sort((a,b)=>(a[k]-b[k])*dir)[0];
+ [["Best value",by("gapAll",-1)],["Most overpaid",by("gapAll",1)],["Biggest contract",by("total",-1)]].forEach(([t,r])=>card($("cards"),t,r,true))}
+
+function board(){rows=buildRows();const t=$("fTeam").value,ty=$("fType").value,dl=$("fDeal").value;
+ const list=rows.filter(r=>(!t||r.team===t)&&(!ty||r.p.type===ty)&&(!dl||(dl==="signed"?!!r.p.deal:dl==="control"?r.estimated:dl==="open"?r.aav===null:r.gap!==null&&(dl==="over"?r.gap<0:r.gap>0))))
+  .sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x===null)return y===null?0:1;if(y===null)return-1;return(typeof x==="string"?x.localeCompare(y):x-y)*sortDir});
+ const tb=$("board");tb.replaceChildren();const thead=el(tb,"thead"),groups=el(thead,"tr",{class:"groups"});GROUPS.forEach(([g,n])=>el(groups,"th",{colspan:n},g));
+ const head=el(thead,"tr");COLS.forEach(([label,key])=>{const th=el(head,"th",{},label);if(!key)return;if(key===sortKey){th.setAttribute("aria-sort",sortDir>0?"ascending":"descending");th.textContent=label+(sortDir>0?" ▲":" ▼")}
+  th.onclick=()=>{sortDir=key===sortKey?-sortDir:(["name","status"].includes(key)?1:-1);sortKey=key;board()}});
+ const body=el(tb,"tbody");list.forEach((r,i)=>{const tr=el(body,"tr",{tabindex:0});tr.onclick=()=>open_(r.p);tr.onkeydown=e=>{if(e.key==="Enter")open_(r.p)};
+  el(tr,"td",{},i+1);const who=el(tr,"td",{class:"who"});logo(who,r.p);face(who,r.p,"small");who.append(r.name);el(who,"small",{},`age ${r.p.age}`);
+  spark(el(tr,"td"),r.p);
+  COLS.slice(3).forEach(([,key,out])=>{const td=el(tr,"td",{},out(r));
+   const full={war:6,gap:30,gapAll:150}[key];if(full){td.className="heat";td.style.background=shade(r[key],full)}})});
+ const paid=list.filter(r=>r.aav!==null),sum=k=>paid.reduce((a,r)=>a+r[k],0),g=sum("gapAll");
+ $("totals").textContent=`${list.length.toLocaleString()} players, ${paid.length.toLocaleString()} with actual or estimated pay of $${Math.round(sum("aav")).toLocaleString()}M a year. ${g>=0?"Value above pay":"Paid above value"} over the years left: $${Math.round(Math.abs(g)).toLocaleString()}M.`;
+ cards(list);scatter(list)}
+
+// ---- team pages ----
+const CAP=244; // 2026 luxury tax threshold, $M. MLB has no salary cap.
+const CLUBNAMES={ARI:"Diamondbacks",ATH:"Athletics",ATL:"Braves",BAL:"Orioles",BOS:"Red Sox",CHC:"Cubs",CWS:"White Sox",CIN:"Reds",CLE:"Guardians",COL:"Rockies",DET:"Tigers",HOU:"Astros",KC:"Royals",LAA:"Angels",LAD:"Dodgers",MIA:"Marlins",MIL:"Brewers",MIN:"Twins",NYM:"Mets",NYY:"Yankees",PHI:"Phillies",PIT:"Pirates",SD:"Padres",SF:"Giants",SEA:"Mariners",STL:"Cardinals",TB:"Rays",TEX:"Rangers",TOR:"Blue Jays",WSH:"Nationals"};
+const CODEOF=Object.fromEntries(Object.entries(CLUBNAMES).map(([c,n])=>[n,c])),KEYOF=Object.fromEntries(Object.entries(TEAMS).map(([k,v])=>[v[0],k]));
+const clubOf=p=>team(p)[0]; // outlook.py has already applied trades and new signings
+let clubs;
+function buildClubs(){if(clubs)return clubs;const all=buildRows();
+ clubs=Object.keys(CLUBNAMES).map(code=>{const list=all.filter(r=>clubOf(r.p)===code).map(r=>{
+   const pay=r.p.deal?cost(r.p.deal):r.p.control?r.p.control[0][4]:null,gap=r.aav===null?null:r.value-r.aav;
+   return{...r,pay,gap,gapAll:gap===null?null:gap*r.left}});
+  const paid=list.filter(r=>r.pay!==null),sum=(a,k)=>a.reduce((x,r)=>x+r[k],0),payroll=sum(paid,"pay"),war=paid.reduce((x,r)=>x+Math.max(r.war,0),0);
+  return{code,name:CLUBNAMES[code],list,payroll,war,perWin:war?payroll/war:0,save:sum(paid,"gap"),saveAll:sum(paid,"gapAll"),
+   paid:paid.length,signed:paid.filter(r=>r.p.deal).length,unpaid:list.length-paid.length}});
+ return clubs}
+// key, label, how to print it, and whether higher is good (0: neither)
+const METRICS=[["payroll","2027 payroll",v=>`$${Math.round(v)}M`,0],["war","Projected WAR, paid players",v=>f(v),0],["perWin","Pay per projected win",v=>`$${f(v)}M`,-1],["save","Saved or lost per year",v=>signedMoney(v),1],["saveAll","Saved or lost over years left",v=>signedMoney(v),1]];
+// 1 is the highest, or for costs the cheapest
+const clubRank=(c,k,good)=>1+clubs.filter(o=>good<0?o[k]<c[k]:o[k]>c[k]).length;
+const nth=n=>n+(n%100>10&&n%100<14?"th":["th","st","nd","rd"][n%10]||"th");
+
+function sortable(id,cols,list,state,open){const t=$(id);t.replaceChildren();const head=el(el(t,"thead"),"tr");
+ const col=cols[state.i],data=[...list].sort((a,b)=>{const x=col[1](a),y=col[1](b);if(x===null)return y===null?0:1;if(y===null)return-1;return(typeof x==="string"?x.localeCompare(y):x-y)*state.dir});
+ cols.forEach((c,i)=>{const th=el(head,"th",{},c[0]+(i===state.i?(state.dir>0?" ▲":" ▼"):""));if(i===state.i)th.setAttribute("aria-sort",state.dir>0?"ascending":"descending");
+  th.onclick=()=>{state.dir=i===state.i?-state.dir:(typeof c[1](list[0])==="string"?1:-1);state.i=i;sortable(id,cols,list,state,open)}});
+ const body=el(t,"tbody");data.forEach(r=>{const tr=el(body,"tr",{tabindex:0});tr.onclick=()=>open(r);tr.onkeydown=e=>{if(e.key==="Enter")open(r)};
+  cols.forEach((c,i)=>{const td=el(tr,"td");if(c[2])c[2](td,r);else td.textContent=c[1](r);if(c[3]){const v=c[1](r);td.style.background=shade(v,c[3])}})})}
+
+const leagueSort={i:3,dir:1},rosterSort={i:3,dir:-1};
+function showTeams(){buildClubs();quadChart();
+ sortable("league",[["Club",c=>c.name,(td,c)=>{logo(td,{team:KEYOF[c.code]});td.append(c.name)}],["2027 payroll",c=>c.payroll,(td,c)=>td.textContent=`$${Math.round(c.payroll)}M`],["WAR",c=>c.war,(td,c)=>td.textContent=f(c.war)],["Pay per win",c=>c.perWin,(td,c)=>td.textContent=`$${f(c.perWin)}M`],["Saves per year",c=>c.save,(td,c)=>td.textContent=signedMoney(c.save),150],["Over years left",c=>c.saveAll,(td,c)=>td.textContent=signedMoney(c.saveAll),800],["No pay on file",c=>c.unpaid]],clubs,leagueSort,c=>{location.hash="team/"+c.code});
+ $("leagueNote").textContent="Payroll counts only players with a signed deal on file or estimated team-control pay, so it is lower than a real payroll where deals are missing."}
+
+// wins are projected 2027 WAR of players with pay on file; money is SAM value minus pay, per year
+function quadChart(){$("quad").replaceChildren();
+ const W=640,H=520,L=58,R=14,T=14,B=H-46,mid=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length>>1;return s.length%2?s[n]:(s[n-1]+s[n])/2};
+ const span=(a,step)=>[Math.floor((Math.min(...a)-step*.4)/step)*step,Math.ceil((Math.max(...a)+step*.4)/step)*step];
+ const[x0,x1]=span(clubs.map(c=>c.war),5),[y0,y1]=span(clubs.map(c=>c.save),50),x=v=>L+(v-x0)/(x1-x0)*(W-L-R),y=v=>B-(v-y0)/(y1-y0)*(B-T);
+ const mx=x(mid(clubs.map(c=>c.war))),my=y(mid(clubs.map(c=>c.save)));
+ const s=el($("quad"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Money saved per year against projected wins, by club",style:"max-width:860px"});
+ [[mx,T,W-R-mx,my-T,GREEN,.1],[L,my,mx-L,B-my,PURPLE,.1],[L,T,mx-L,my-T,"#888",.05],[mx,my,W-R-mx,B-my,"#888",.05]].forEach(([a,b,w,h,fill,o])=>el(s,"rect",{x:a,y:b,width:w,height:h,fill,opacity:o}));
+ for(let v=x0;v<=x1;v+=5)el(s,"text",{x:x(v),y:B+18,"font-size":12,"text-anchor":"middle",fill:"#666"},v);
+ for(let v=y0;v<=y1;v+=50){el(s,"line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"#ddd"});el(s,"text",{x:L-6,y:y(v)+4,"font-size":12,"text-anchor":"end",fill:"#666"},`$${v}M`)}
+ el(s,"line",{x1:mx,x2:mx,y1:T,y2:B,stroke:"#222","stroke-dasharray":"5 4"});el(s,"line",{x1:L,x2:W-R,y1:my,y2:my,stroke:"#222","stroke-dasharray":"5 4"});
+ [[W-R-6,T+16,"end","More wins, more saved",GREEN],[L+6,T+16,"start","Fewer wins, more saved","#555"],[W-R-6,B-8,"end","More wins, less saved","#555"],[L+6,B-8,"start","Fewer wins, less saved",PURPLE]]
+  .forEach(([a,b,anchor,label,fill])=>el(s,"text",{x:a,y:b,"text-anchor":anchor,"font-size":12,"font-weight":700,fill},label));
+ el(s,"text",{x:(L+W-R)/2,y:H-8,"text-anchor":"middle","font-size":13,"font-weight":700},"Projected wins above replacement, 2027");
+ el(s,"text",{"font-size":13,"font-weight":700,"text-anchor":"middle",transform:`translate(12 ${(T+B)/2}) rotate(-90)`},"Saved per year");
+ clubs.forEach(c=>{const cx=x(c.war),cy=y(c.save),g=el(s,"g",{style:"cursor:pointer",tabindex:0,role:"link","aria-label":c.name}),go=()=>{hideTip();location.hash="team/"+c.code};
+  const code=el(g,"text",{x:cx,y:cy+4,"text-anchor":"middle","font-size":11,"font-weight":700},c.code);
+  if(LOGO[c.code]){const img=el(g,"image",{x:cx-13,y:cy-13,width:26,height:26});img.addEventListener("load",()=>code.remove());img.addEventListener("error",()=>img.remove());img.setAttribute("href",`https://www.mlbstatic.com/team-logos/${LOGO[c.code]}.svg`)}
+  tip(el(g,"circle",{cx,cy,r:13,fill:"transparent"}),`${c.name}\n${f(c.war)} projected WAR\n${signedMoney(c.save)} saved per year`);
+  g.addEventListener("click",go);g.addEventListener("keydown",e=>{if(e.key==="Enter")go()})})}
+
+function capChart(c){$("capChart").replaceChildren();const list=[...clubs].sort((a,b)=>b.payroll-a.payroll),W=640,rowH=17,L=40,R=52,T=20,H=T+list.length*rowH+6;
+ const hi=Math.max(CAP+20,...list.map(o=>o.payroll)),x=v=>L+v/hi*(W-L-R),s=el($("capChart"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Payroll of all clubs against the luxury tax line",style:"max-width:860px"});
+ list.forEach((o,i)=>{const y=T+i*rowH,me=o===c;
+  el(s,"text",{x:L-6,y:y+11,"font-size":11,"text-anchor":"end","font-weight":me?700:400},o.code);
+  const bar=el(s,"rect",{x:L,y:y+2,width:x(o.payroll)-L,height:rowH-5,fill:me?GREEN:"#c9c9c9",style:"cursor:pointer"});tip(bar,`${o.name}\n$${f(o.payroll)}M`);bar.addEventListener("click",()=>{hideTip();location.hash="team/"+o.code});
+  el(s,"text",{x:x(o.payroll)+5,y:y+11,"font-size":11,"font-weight":me?700:400,fill:me?"#111":"#666"},`$${Math.round(o.payroll)}M`)});
+ el(s,"line",{x1:x(CAP),x2:x(CAP),y1:T-4,y2:H,stroke:PURPLE,"stroke-width":2,"stroke-dasharray":"5 4"});
+ el(s,"text",{x:x(CAP),y:11,"font-size":12,"font-weight":700,fill:PURPLE,"text-anchor":"middle"},`Tax line $${CAP}M`)}
+
+function showTeam(code){buildClubs();const c=clubs.find(o=>o.code===code);
+ $("clubName").replaceChildren();logo($("clubName"),{team:KEYOF[code]});$("clubName").append(c.name);$("clubPick").value=code;
+ const v=$("clubVerdict");v.replaceChildren();const top=el(v,"div",{class:"verdict "+(c.save>=0?"saves":"costs")});el(top,"b",{},signedMoney(c.save));
+ el(top,"span",{},`a year ${c.save>=0?"saved":"over SAM value"} · ${signedMoney(c.saveAll)} over the years left · ${nth(clubRank(c,"save",1))} of 30`);
+ el(v,"div",{class:"sub"},`Across ${c.paid} players with pay on file: ${c.signed} signed deals and ${c.paid-c.signed} under team control, whose pay is estimated. Luxury tax is not included.`);
+ const signed=c.list.filter(r=>r.p.deal),part=a=>a.reduce((x,r)=>x+r.gap,0);
+ $("clubStats").replaceChildren();[["From signed deals, per year",signedMoney(part(signed))],["From team control, per year",signedMoney(part(c.list.filter(r=>r.estimated)))],["2027 payroll",`$${f(c.payroll)}M`],["Pay per projected win",`$${f(c.perWin)}M`],["Price of a win, open market",`$${f(D.price)}M`]]
+  .forEach(([k,val])=>{const box=el($("clubStats"),"div");el(box,"span",{class:"caps"},k);el(box,"b",{},val)});
+ $("clubPct").replaceChildren();METRICS.forEach(([k,label,out,good])=>{const r=el($("clubPct"),"div",{class:"r"});el(r,"div",{},`${label} · ${nth(clubRank(c,k,good))}`);el(r,"div",{},out(c[k]));const cell=el(r,"div");
+  const pct=Math.round(clubs.filter(o=>o[k]<c[k]).length/29*100),score=good<0?100-pct:pct,fill=!good?"#fff":score>=67?GREEN:score<=33?PURPLE:"#fff";
+  el(cell,"span",{class:"dot",style:`left:${Math.max(4,Math.min(96,pct))}%;background:${fill}`});tip(cell,`Higher than ${pct}% of other clubs`)});
+ const over=c.payroll-CAP;
+ $("capNote").textContent=`MLB has no salary cap. The nearest thing is the luxury tax line, $${CAP}M in 2026; that agreement has expired, so 2027's line is not set. The ${c.name} are $${f(Math.abs(over))}M ${over>0?"over":"under"} it on the pay listed here. A club's tax payroll also counts benefits and players missing from this data.`;
+ capChart(c);
+ $("rosterNote").textContent=`${c.list.length} players. ${c.unpaid} have no pay on file (free agents, or a deal not collected). Clubs reflect 2026 games, trades collected through December 13 and new signings; an unsigned free agent stays with the last club. Plus saves the club money.`;
+ const num=(label,get,out,full)=>[label,get,(td,r)=>td.textContent=out(r),full];
+ sortable("roster",[["Player",r=>r.name,(td,r)=>{face(td,r.p,"small");td.append(r.name)}],["Status",r=>r.status],num("2027 WAR",r=>r.war,r=>f(r.war)),num("2027 pay",r=>r.pay,r=>money(r.pay)+(r.estimated?" est.":"")),num("SAM / yr",r=>r.value,r=>money(r.value)),num("Pay / yr",r=>r.aav,r=>money(r.aav)+(r.estimated?" est.":"")),num("Saves / yr",r=>r.gap,r=>signedMoney(r.gap),30),num("Years",r=>r.left,r=>r.left??"–"),num("Over years left",r=>r.gapAll,r=>signedMoney(r.gapAll),150)],c.list,rosterSort,r=>open_(r.p))}
+Object.entries(CLUBNAMES).sort((a,b)=>a[1].localeCompare(b[1])).forEach(([c,n])=>el($("clubPick"),"option",{value:c},n));
+$("clubPick").onchange=e=>{location.hash="team/"+e.target.value};
+
+// ---- search in the top bar ----
+let hits=[],at=0;
+function search(){const q=plain($("q").value.trim()),box=$("found");box.replaceChildren();
+ hits=q?D.players.filter(p=>plain(p.name).includes(q)).slice(0,12):[];at=Math.min(at,Math.max(hits.length-1,0));box.hidden=!q;
+ if(q&&!hits.length)el(box,"button",{type:"button"},"No player found");
+ hits.forEach((p,i)=>{const b=el(box,"button",{type:"button",role:"option","aria-selected":i===at});const n=el(b,"span");face(n,p,"small");n.append(p.name);logo(el(b,"span"),p);b.onmousedown=e=>{e.preventDefault();pick(p)}})}
+function pick(p){$("q").value="";$("found").hidden=true;$("q").blur();open_(p)}
+$("q").oninput=()=>{at=0;search()};$("q").onfocus=search;$("q").onblur=()=>$("found").hidden=true;
+$("q").onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();at=(at+(e.key==="ArrowDown"?1:-1)+hits.length)%(hits.length||1);search()}
+ else if(e.key==="Enter"&&hits[at])pick(hits[at]);else if(e.key==="Escape")$("q").blur()};
+
+function route(){const p=D.players.find(x=>x.name===decodeURIComponent(location.hash.slice(1)));
+ const about=location.hash==="#about";const teams=location.hash==="#teams",code=location.hash.startsWith("#team/")&&CLUBNAMES[location.hash.slice(6)]?location.hash.slice(6):null;
+ $("home").hidden=!!p||about||teams||!!code;$("aboutView").hidden=!about;$("playerView").hidden=!p;$("teamsView").hidden=!teams;$("teamView").hidden=!code;hideTip();
+ if(p)show(p);if(teams)showTeams();if(code)showTeam(code);if(p||about||teams||code)scrollTo(0,0)}
+$("past").onchange=()=>career(cur);
+[["","All teams"],...[...new Set(D.players.map(p=>team(p)[0]))].sort().map(t=>[t,t])].forEach(([v,label])=>el($("fTeam"),"option",{value:v},label));
+["fTeam","fType","fDeal","fTax"].forEach(id=>$(id).addEventListener("input",()=>board()));
+addEventListener("hashchange",route);board();route();
+
+// header: type "| Contracts" once per page load
+(function(){const text="| Contracts",still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const part=(box,s,from)=>{box.replaceChildren();const bar=s.slice(0,Math.max(0,2-from)),word=s.slice(bar.length);
+  if(bar)el(box,"span",{class:"bar"},bar);return el(box,"i",{},word)};
+ let n=0;const step=()=>{const word=part($("typed"),text.slice(0,n),0);part($("untyped"),text.slice(n),n);
+  if(n++<text.length)setTimeout(step,90);else setTimeout(()=>word.classList.add("gleam"),250)};
+ if(still){n=text.length;const word=part($("typed"),text,0);word.style.color=GREEN}else{step()}})();
+</script>
+</body>
+</html>
