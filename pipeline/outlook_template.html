@@ -120,12 +120,13 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
 #years{margin-top:18px}#years th,#years td{font-size:12px;padding-left:4px;padding-right:4px}
 #years tr.past td{color:#999;background:#f1f1f1}#years tr.now td{font-weight:700}#years tr.later td{font-style:italic}#years tr.sum td{font-weight:700;border-top:3px solid var(--ink)}
 .cardname{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font:700 18px var(--sans);cursor:pointer}
+#crowdsView h3{font-size:15px;margin:22px 0 6px}#cGrid td,#cGrid th{font-size:12px}
 </style>
 </head>
 <body>
 <header><div class="in">
  <a class="mark" href="#" aria-label="Samalytics | Contracts">Samalytics <span aria-hidden="true"><span id="typed"></span><span id="untyped"></span></span></a>
- <nav><a href="#">All players</a><a href="#teams">Teams</a><a href="#about">About</a></nav>
+ <nav><a href="#">All players</a><a href="#teams">Teams</a><a href="#crowds">Crowds</a><a href="#about">About</a></nav>
  <div class="search"><input id="q" type="search" placeholder="Search any player" aria-label="Search any player" autocomplete="off"><div id="found" role="listbox" hidden></div></div>
 </div></header>
 <main>
@@ -165,6 +166,25 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
  <div class="chartbox" id="capChart"></div>
  <div class="day"><h2>Roster and contracts</h2><div class="sub" id="rosterNote"></div></div>
  <div class="scroll"><table id="roster" class="sortable"></table></div>
+</section>
+
+<section id="crowdsView" hidden>
+ <h1>Who fills the seats?</h1>
+ <div class="sub">Announced attendance at home games, a measure of demand for tickets. These are crowds, not ticket prices: we have no price source yet.</div>
+ <div class="filters"><select id="cTeam" aria-label="Home club"></select></div>
+ <div class="day"><h2 id="cTrendHead"></h2><div class="sub">Average home crowd by season, with the club's wins below. 2020 had no crowds and 2021 had capacity limits, so both are left blank.</div></div>
+ <div class="chartbox" id="cTrend"></div>
+ <div class="day"><h2>Predict a game</h2><div class="sub">For next season, using what is known before it starts. Excludes opening day, holidays and giveaways.</div></div>
+ <div class="filters"><select id="cOpp" aria-label="Visiting club"></select><select id="cDay" aria-label="Day of the week"></select><select id="cMonth" aria-label="Month"></select><select id="cNight" aria-label="Start time"><option value="1">Night game</option><option value="0">Day game</option></select></div>
+ <div class="verdict saves" id="cFigure"></div>
+ <h3>By month and day</h3><div class="scroll"><table id="cGrid"></table></div>
+ <h3>By visiting club, same day and month</h3><div class="chartbox" id="cOpps"></div>
+ <div class="day"><h2>What moves a crowd</h2><div class="sub" id="cEffectNote"></div></div>
+ <div class="cards" id="cEffects"></div>
+ <div class="day"><h2>Every club</h2><div class="sub">Pick a club to see it above. Click a column to sort.</div></div>
+ <div class="scroll"><table id="cLeague" class="sortable"></table></div>
+ <div class="day"><h2>How far to trust it</h2><div class="sub" id="cTested"></div></div>
+ <div class="scroll"><table id="cScore"></table></div>
 </section>
 
 <article id="aboutView" class="about" hidden>
@@ -635,10 +655,62 @@ $("q").oninput=()=>{at=0;search()};$("q").onfocus=search;$("q").onblur=()=>$("fo
 $("q").onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();at=(at+(e.key==="ArrowDown"?1:-1)+hits.length)%(hits.length||1);search()}
  else if(e.key==="Enter"&&hits[at])pick(hits[at]);else if(e.key==="Escape")$("q").blur()};
 
+// ---- crowds ----
+const C=D.crowds,clubName_=r=>D.clubs[r]||r,clubCode=r=>CODEOF[clubName_(r)];
+const crowdLogo=(node,r)=>logo(node,{team:KEYOF[clubCode(r)]});
+const thousands=v=>Math.round(v).toLocaleString("en-US");
+// cube is in hundreds: home, visitor, weekday, month, day or night
+const predicted=(h,v,d,m,n)=>C.cube[(((h*C.teams.length+v)*7+d)*C.months.length+m)*2+n]*100;
+function bars(box,rows,label,value,text,mark){const W=640,rowH=19,L=rows.some(r=>value(r)<0)?136:96,R=58,H=rows.length*rowH+4,lo=Math.min(0,...rows.map(value)),hi=Math.max(0,...rows.map(value)),x=v=>L+(v-lo)/(hi-lo||1)*(W-L-R);
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img",style:"max-width:760px"});
+ rows.forEach((r,i)=>{const y=i*rowH+2,v=value(r);
+  el(s,"text",{x:L-(lo<0?52:6),y:y+12,"font-size":11,"text-anchor":"end"},label(r));
+  const bar=el(s,"rect",{x:Math.min(x(0),x(v)),y:y+2,width:Math.max(1,Math.abs(x(v)-x(0))),height:rowH-5,fill:mark?mark(r):v>=0?GREEN:PURPLE});tip(bar,`${label(r)}\n${text(v)}`);
+  el(s,"text",{x:v>=0?x(v)+5:x(v)-5,y:y+12,"font-size":11,"text-anchor":v>=0?"start":"end",fill:"#555"},text(v))})}
+function line(box,title,points,out,colour){el(box,"div",{class:"caps"},title);
+ const W=640,H=170,L=50,R=12,T=10,B=H-22,years=points.map(p=>p[0]),vals=points.filter(p=>p[1]!==null).map(p=>p[1]);
+ const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.12||1,x=v=>L+(v-years[0])/(years.at(-1)-years[0])*(W-L-R),y=v=>B-(v-lo+pad)/(hi-lo+2*pad)*(B-T);
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":title,style:"max-width:860px"});
+ [lo,(lo+hi)/2,hi].forEach(v=>{el(s,"line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:"#ddd"});el(s,"text",{x:L-6,y:y(v)+4,"font-size":11,"text-anchor":"end",fill:"#666"},out(v))});
+ years.filter(v=>v%5===0).forEach(v=>el(s,"text",{x:x(v),y:H-6,"font-size":11,"text-anchor":"middle",fill:"#666"},v));
+ let path="",pen="M";points.forEach(([a,v])=>{if(v===null){pen="M";return}path+=`${pen}${x(a)},${y(v)}`;pen="L"});
+ el(s,"path",{d:path,fill:"none",stroke:colour,"stroke-width":2.5});
+ points.filter(p=>p[1]!==null).forEach(([a,v])=>{el(s,"circle",{cx:x(a),cy:y(v),r:3,fill:colour});tip(el(s,"circle",{cx:x(a),cy:y(v),r:9,fill:"transparent"}),`${a}\n${out(v)}`)})}
+let home=null;
+function estimate(){const h=C.teams.indexOf(home),v=C.teams.indexOf($("cOpp").value),d=+$("cDay").value,m=+$("cMonth").value,n=+$("cNight").value;
+ const got=predicted(h,v,d,m,n),fig=$("cFigure");fig.replaceChildren();el(fig,"b",{},thousands(got));
+ el(fig,"span",{},`expected crowd. Eight in ten past games landed between ${thousands(Math.max(0,got+C.spread[0]))} and ${thousands(got+C.spread[1])}, limits of the park aside.`);
+ const all=C.months.flatMap((_,j)=>C.days.map((__,i)=>predicted(h,v,i,j,n))),lo=Math.min(...all),hi=Math.max(...all);
+ const t=$("cGrid");t.replaceChildren();const head=el(el(t,"thead"),"tr");["Month",...C.days].forEach(k=>el(head,"th",{},k));const body=el(t,"tbody");
+ C.months.forEach((name,j)=>{const tr=el(body,"tr");el(tr,"td",{},name);C.days.forEach((_,i)=>{const val=predicted(h,v,i,j,n),a=(val-lo)/(hi-lo||1)*.55+.05;
+  const td=el(tr,"td",{style:`background:rgba(31,92,61,${a.toFixed(2)});color:${a>.4?"#fff":"#222"};cursor:pointer;${i===d&&j===m?"outline:2px solid #111;outline-offset:-2px":""}`},thousands(val));
+  td.onclick=()=>{$("cDay").value=i;$("cMonth").value=j;estimate()}})});
+ const opps=C.teams.filter(o=>o!==home).map(o=>[o,predicted(h,C.teams.indexOf(o),d,m,n)]).sort((a,b)=>b[1]-a[1]);
+ $("cOpps").replaceChildren();bars($("cOpps"),opps,r=>clubName_(r[0]),r=>r[1],thousands,r=>r[0]===$("cOpp").value?GREEN:"#c9c9c9")}
+function pickHome(code){home=code;$("cTeam").value=code;const hist=C.history[code];
+ $("cTrendHead").textContent=`${clubName_(code)}: crowds and wins`;
+ const box=$("cTrend");box.replaceChildren();line(box,"Average home crowd",hist.map(r=>[r[0],r[1]]),thousands,GREEN);
+ line(box,"Wins per 162 games",hist.map(r=>[r[0],r[2]]),v=>Math.round(v),PURPLE);
+ const keep=$("cOpp").value;$("cOpp").replaceChildren();C.teams.filter(o=>o!==code).sort((a,b)=>clubName_(a).localeCompare(clubName_(b))).forEach(o=>el($("cOpp"),"option",{value:o},"vs "+clubName_(o)));
+ if(keep&&keep!==code)$("cOpp").value=keep;estimate()}
+const crowdSort={i:1,dir:-1};
+function showCrowds(){if(!home){const by=C.teams.slice().sort((a,b)=>clubName_(a).localeCompare(clubName_(b)));by.forEach(o=>el($("cTeam"),"option",{value:o},clubName_(o)));
+  C.days.forEach((k,i)=>el($("cDay"),"option",{value:i},k));C.months.forEach((k,i)=>el($("cMonth"),"option",{value:i},k));$("cDay").value=5;$("cMonth").value=3;
+  $("cTeam").onchange=e=>pickHome(e.target.value);["cOpp","cDay","cMonth","cNight"].forEach(id=>$(id).oninput=estimate);
+  $("cEffectNote").textContent=`${C.season-3} to ${C.season}: how much bigger or smaller a crowd is than that club's season average.`;
+  const pct=v=>`${v>=0?"+":"−"}${Math.abs(v).toFixed(0)}%`;
+  [...Object.entries(C.effects),["Visiting club",C.visitors.map(r=>[clubName_(r[0]),r[1]])]].forEach(([title,list])=>{const card=el($("cEffects"),"div");el(card,"h3",{},title);bars(card,list,r=>r[0],r=>r[1],pct)});
+  const league=C.teams.map(code=>{const hist=C.history[code],now=hist.at(-1),before=hist.at(-2);return{code,name:clubName_(code),att:now[1],change:now[1]-before[1],wins:now[2]}});
+  const open=r=>{pickHome(r.code);$("cTrendHead").scrollIntoView({behavior:"smooth",block:"center"})};
+  sortable("cLeague",[["Club",r=>r.name,(td,r)=>{crowdLogo(td,r.code);td.append(r.name)}],[`${C.season} crowd`,r=>r.att,(td,r)=>td.textContent=thousands(r.att)],["Change on year",r=>r.change,(td,r)=>td.textContent=(r.change>=0?"+":"−")+thousands(Math.abs(r.change)),6000],[`${C.season} wins`,r=>Math.round(r.wins)]],league,crowdSort,open);
+  $("cTested").textContent=`Each season from ${C.tested[0]} to ${C.tested[1]} was predicted using earlier seasons only (${thousands(C.tested[2])} games). The figures above are the "before the season" model.`;
+  table("cScore",["Method","Typical miss","Average miss"],Object.entries(C.score).map(([k,v])=>[k,thousands(v.typical),thousands(v.average)]));
+  pickHome(by[0])}}
+
 function route(){const p=D.players.find(x=>x.name===decodeURIComponent(location.hash.slice(1)));
- const about=location.hash==="#about";const teams=location.hash==="#teams",code=location.hash.startsWith("#team/")&&CLUBNAMES[location.hash.slice(6)]?location.hash.slice(6):null;
- $("home").hidden=!!p||about||teams||!!code;$("aboutView").hidden=!about;$("playerView").hidden=!p;$("teamsView").hidden=!teams;$("teamView").hidden=!code;hideTip();
- if(p)show(p);if(teams)showTeams();if(code)showTeam(code);if(p||about||teams||code)scrollTo(0,0)}
+ const about=location.hash==="#about",crowds=location.hash==="#crowds";$("crowdsView").hidden=!crowds;if(crowds){showCrowds()}const teams=location.hash==="#teams",code=location.hash.startsWith("#team/")&&CLUBNAMES[location.hash.slice(6)]?location.hash.slice(6):null;
+ $("home").hidden=!!p||about||crowds||teams||!!code;$("aboutView").hidden=!about;$("playerView").hidden=!p;$("teamsView").hidden=!teams;$("teamView").hidden=!code;hideTip();
+ if(p)show(p);if(teams)showTeams();if(code)showTeam(code);if(p||about||crowds||teams||code)scrollTo(0,0)}
 $("past").onchange=()=>career(cur);
 [["","All teams"],...[...new Set(D.players.map(p=>team(p)[0]))].sort().map(t=>[t,t])].forEach(([v,label])=>el($("fTeam"),"option",{value:v},label));
 ["fTeam","fType","fDeal","fTax"].forEach(id=>$(id).addEventListener("input",()=>board()));

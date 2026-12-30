@@ -101,3 +101,8 @@ Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 2. Player comparisons and career projections (done)
 3. Price of a win and salary ranges (done)
 4. The hub: player board, purchase requests, budget
+
+## Crowds page
+
+`pipeline/attendance.py` predicts home attendance from Retrosheet's `gameinfo.zip`
+(put it in `data/raw/`). Run it before `outlook.py`.

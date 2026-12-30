@@ -381,7 +381,8 @@ def main():
         })
     players.sort(key=lambda p: -p["proj"][0][1])
     data = json.dumps({"season": last, "price": next(iter(usual.values()))["price"] / 1e6,
-                       "minimum": salary.MINIMUM[last + 1] / 1e6, "players": players, "clubs": CLUBS}, separators=(",", ":")).replace("</", "<\\/")
+                       "minimum": salary.MINIMUM[last + 1] / 1e6, "players": players, "clubs": CLUBS,
+                       "crowds": json.loads((pj.OUT / "attendance.json").read_text())}, separators=(",", ":")).replace("</", "<\\/")
     page = (pj.ROOT / "pipeline/outlook_template.html").read_text().replace("__DATA__", data)
     out = pj.ROOT / "data/outlook.html"
     out.write_text(page)
