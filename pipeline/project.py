@@ -85,7 +85,20 @@ def season_table():
 
     s["type"] = np.where(s.ip * 4.3 > s.pa, "pitcher", "hitter")
     s["name"] = s.id.map(names)
-    return s[((s.pa >= 50) | (s.ip >= 20)) & s.age.between(18, 46)].reset_index(drop=True)
+    s = s[((s.pa >= 50) | (s.ip >= 20)) & s.age.between(18, 46)].reset_index(drop=True)
+    return add_absent(s, last)
+
+
+def add_absent(s, last):
+    """Listed players who did not appear last season: repeat their latest one, a year older."""
+    s["standin"] = False
+    path = ROOT / "data/raw/contracts/absent.csv"
+    if not path.exists():
+        return s
+    listed = s[s.name.isin(pd.read_csv(path).player)].sort_values("season").drop_duplicates("id", keep="last")
+    gone = listed[listed.season == last - 1]
+    return pd.concat([s, gone.assign(season=last, age=gone.age + 1, standin=True,
+                                     **{f"y{h}": np.nan for h in HORIZONS})], ignore_index=True)
 
 
 def features(s, kind):

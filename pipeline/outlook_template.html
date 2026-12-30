@@ -211,6 +211,7 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
  <p>Statistics: Retrosheet. Arbitration salaries: Lahman Baseball Database. Player ID matching: Chadwick Bureau register. Photos: Wikimedia Commons, credited on each player page. Team logos belong to MLB and its clubs. This is a portfolio demo and is not affiliated with MLB.</p>
 </article>
 <section id="playerView">
+ <div class="sub" id="missed" hidden style="border-left:6px solid var(--purple);padding:8px 12px;margin:12px 0;background:#efe9f6;color:var(--ink)"></div>
  <div class="player">
   <div>
    <div class="id"><div><h1 id="name"></h1><div class="caps" id="meta"></div></div><div id="face"></div></div>
@@ -457,7 +458,10 @@ function controlCard(p){const c=p.control;$("controlBlock").hidden=!c;if(!c)retu
 
 const category=(p)=>{const w=p.proj[0][1];return w>=4?"Star":p.age<=25&&w>=1.5?"Up-and-comer":w>=2?(p.age>=33?"Veteran regular":"Solid regular"):p.age>=33?"Late career":p.age<=25?"Prospect":"Role player"};
 const HAND={R:"right",L:"left",B:"both"};
-function show(p){cur=p;len=Math.min(p.years,8);const a=p.about;
+function missedNote(p){const n=$("missed");n.hidden=!p.missed;
+ n.textContent=p.missed?`${p.name} did not play in the majors in ${D.season}. The projections repeat the ${D.season-1} season, one year older, so they are likely too optimistic.`:""}
+
+function show(p){missedNote(p);cur=p;len=Math.min(p.years,8);const a=p.about;
  $("name").textContent=p.name;$("meta").replaceChildren();[D.clubs[p.team]||p.team,p.type==="pitcher"?"Pitcher":"Position player",`${p.age} years old in ${D.season}`,a.bats?`Bats ${HAND[a.bats]}, throws ${HAND[a.throws]}`:""].forEach(x=>el($("meta"),"div",{},x));
  $("face").replaceChildren();face($("face"),p,"big");logo($("meta").firstChild,p);$("meta").firstChild.prepend($("meta").firstChild.lastChild);
  $("credit").replaceChildren();if(p.photo){const[,artist,licence,page]=p.photo;$("credit").append(`Photo: ${artist}, ${licence}, cropped. `);el($("credit"),"a",{href:page,target:"_blank",rel:"noopener"},"Wikimedia Commons")}

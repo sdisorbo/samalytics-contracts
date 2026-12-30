@@ -300,7 +300,8 @@ def clubs_now(last, names, deals):
         else:
             missed.append(m.player)
     for pid, deal in deals.items():
-        if deal["signed"] > last and deal.get("club") in code:
+        # also the club for a signed player with no games last season
+        if (deal["signed"] > last or pid not in team) and deal.get("club") in code:
             team[pid] = code[deal["club"]]
     print(f"{len(moves) - len(missed)} trades applied; not matched: {', '.join(missed)}")
     return team
@@ -343,9 +344,9 @@ def main():
     photo = mlb_ids()
     pictures = photos()
     near = similar(s, tables, last, ids)
-    about = profiles(s, last, now)
+    about = profiles(s[~s.standin], last, now)
     similar_to = careers(s, tables, last, comps)
-    history = {i: g for i, g in s[s.id.isin(ids)].groupby("id")}
+    history = {i: g for i, g in s[s.id.isin(ids) & ~s.standin].groupby("id")}
     proj_by = dict(tuple(proj.groupby("id")))
     comps_by = dict(tuple(comps.groupby("id")))
     r1 = lambda v: round(float(v), 1)
@@ -356,8 +357,8 @@ def main():
         players.append({
             "views": views.get(me.id, []),
             "mlbam": photo.get(me.id), "photo": pictures.get(photo.get(me.id)), "about": about[me.id], "similar": near[me.id], "alike": similar_to[me.id],
-            "healthy": fit[me.id], "games": [int(round(me.g1)), int(round(me.g2)), int(round(me.g3))],
-            "name": me.name, "age": int(me.age), "type": me.type, "war": r1(me.war),
+            "healthy": fit[me.id], "games": [0 if me.standin else int(round(me.g1)), int(round(me.g2)), int(round(me.g3))],
+            "name": me.name, "age": int(me.age), "type": me.type, "war": 0 if me.standin else r1(me.war), "missed": bool(me.standin),
             # age, WAR, games, WAR per full season
             "hist": [[int(h.age), r1(h.war), int(round(h.g)), r1(h.rate1)] for h in history[me.id].itertuples()],
             "deal": deals.get(me.id), "team": team.get(me.id, ""),
