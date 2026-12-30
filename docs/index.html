@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Samalytics | Contracts</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath fill='%23000' d='M0 0h1024v1024H0z'/%3E%3Cpath fill='%23d4d4d4' d='M16 16h992v992H16z'/%3E%3Cpath fill='%238b68af' d='M112 112h800L112 912z'/%3E%3Cpath fill='%236b8d78' d='M912 112v800H112z'/%3E%3C/svg%3E">
 <style>
 :root{--ink:#222;--ink2:#555;--muted:#8a8a8a;--rule:#cfcfcf;--panel:#f0f0f0;--green:#1f5c3d;--purple:#6a3d9a;
  --sans:"Helvetica Neue",Helvetica,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -122,11 +123,13 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
 .cardname{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font:700 18px var(--sans);cursor:pointer}
 #cEffects{grid-template-columns:minmax(0,1fr)}#crowdsView #cEffects h3{font-size:18px}
 #crowdsView h3{font-size:15px;margin:22px 0 6px}#cGrid td,#cGrid th{font-size:12px}
+.brand{width:30px;height:30px;vertical-align:-5px;margin-right:9px}
+.game .row .logo,.game .row .badge{width:36px;margin-right:8px}
 </style>
 </head>
 <body>
 <header><div class="in">
- <a class="mark" href="#" aria-label="Samalytics | Contracts">Samalytics <span aria-hidden="true"><span id="typed"></span><span id="untyped"></span></span></a>
+ <a class="mark" href="#" aria-label="Samalytics | Contracts"><img class="brand" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath fill='%23000' d='M0 0h1024v1024H0z'/%3E%3Cpath fill='%23d4d4d4' d='M16 16h992v992H16z'/%3E%3Cpath fill='%238b68af' d='M112 112h800L112 912z'/%3E%3Cpath fill='%236b8d78' d='M912 112v800H112z'/%3E%3C/svg%3E">Samalytics <span aria-hidden="true"><span id="typed"></span><span id="untyped"></span></span></a>
  <nav><a href="#">All players</a><a href="#teams">Teams</a><a href="#crowds">Crowds</a><a href="#about">About</a></nav>
  <div class="search"><input id="q" type="search" placeholder="Search any player" aria-label="Search any player" autocomplete="off"><div id="found" role="listbox" hidden></div></div>
 </div></header>
@@ -418,7 +421,7 @@ function card(box,title,r,click,full){const d=r.p.deal,g=el(box,"div",{class:"ga
  const head=el(g,"div",{class:"head"});[r.team+(full?` · ${d.end-d.years+1}–${d.end}`:" · through "+d.end),full?"Per year ahead":"Per year",full?`Total, ${d.years} yr (in yr ${Math.max(d.years-d.left+1,1)})`:`Total, ${d.left} yr left`].forEach(x=>el(head,"span",{},x));
  const b=el(g,"div",{class:"box"}),mine=ours(r.p),paid=cost(d),top=Math.max(mine,paid,1);
  [["SAM value",mine],["Club pays",paid]].forEach(([label,v])=>{const row=el(b,"div",{class:"row"});
-  const who=el(row,"span");logo(who,r.p);who.append(label);
+  const who=el(row,"span");if(label==="SAM value")el(who,"img",{class:"logo",alt:"",src:document.querySelector(".brand").src});else logo(who,r.p);who.append(label);
   el(row,"span",{style:`background:rgba(31,92,61,${(v/top*.45).toFixed(2)})`},`$${f(v)}M`);el(row,"span",{},`$${Math.round(!full?v*d.left:label==="Club pays"?v*d.years:dealYears(r.p).filter(y=>y.past).reduce((a,y)=>a+y.sam,0)+v*d.left)}M`)});
  pills(b,r);if(click)b.onclick=()=>open_(r.p);return g}
 
