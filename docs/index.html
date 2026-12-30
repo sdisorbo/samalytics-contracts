@@ -120,6 +120,7 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
 #years{margin-top:18px}#years th,#years td{font-size:12px;padding-left:4px;padding-right:4px}
 #years tr.past td{color:#999;background:#f1f1f1}#years tr.now td{font-weight:700}#years tr.later td{font-style:italic}#years tr.sum td{font-weight:700;border-top:3px solid var(--ink)}
 .cardname{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font:700 18px var(--sans);cursor:pointer}
+#cEffects{grid-template-columns:minmax(0,1fr)}#crowdsView #cEffects h3{font-size:18px}
 #crowdsView h3{font-size:15px;margin:22px 0 6px}#cGrid td,#cGrid th{font-size:12px}
 </style>
 </head>
@@ -619,7 +620,7 @@ function capChart(c){$("capChart").replaceChildren();const list=[...clubs].sort(
  const hi=Math.max(CAP+20,...list.map(o=>o.payroll)),x=v=>L+v/hi*(W-L-R),s=el($("capChart"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Payroll of all clubs against the luxury tax line",style:"max-width:860px"});
  list.forEach((o,i)=>{const y=T+i*rowH,me=o===c;
   el(s,"text",{x:L-6,y:y+11,"font-size":11,"text-anchor":"end","font-weight":me?700:400},o.code);
-  const bar=el(s,"rect",{x:L,y:y+2,width:x(o.payroll)-L,height:rowH-5,fill:me?GREEN:"#c9c9c9",style:"cursor:pointer"});tip(bar,`${o.name}\n$${f(o.payroll)}M`);bar.addEventListener("click",()=>{hideTip();location.hash="team/"+o.code});
+  const bar=el(s,"rect",{x:L,y:y+2,width:x(o.payroll)-L,height:rowH-(big?8:5),fill:me?GREEN:"#c9c9c9",style:"cursor:pointer"});tip(bar,`${o.name}\n$${f(o.payroll)}M`);bar.addEventListener("click",()=>{hideTip();location.hash="team/"+o.code});
   el(s,"text",{x:x(o.payroll)+5,y:y+11,"font-size":11,"font-weight":me?700:400,fill:me?"#111":"#666"},`$${Math.round(o.payroll)}M`)});
  el(s,"line",{x1:x(CAP),x2:x(CAP),y1:T-4,y2:H,stroke:PURPLE,"stroke-width":2,"stroke-dasharray":"5 4"});
  el(s,"text",{x:x(CAP),y:11,"font-size":12,"font-weight":700,fill:PURPLE,"text-anchor":"middle"},`Tax line $${CAP}M`)}
@@ -661,12 +662,13 @@ const crowdLogo=(node,r)=>logo(node,{team:KEYOF[clubCode(r)]});
 const thousands=v=>Math.round(v).toLocaleString("en-US");
 // cube is in hundreds: home, visitor, weekday, month, day or night
 const predicted=(h,v,d,m,n)=>C.cube[(((h*C.teams.length+v)*7+d)*C.months.length+m)*2+n]*100;
-function bars(box,rows,label,value,text,mark){const W=640,rowH=19,L=rows.some(r=>value(r)<0)?136:96,R=58,H=rows.length*rowH+4,lo=Math.min(0,...rows.map(value)),hi=Math.max(0,...rows.map(value)),x=v=>L+(v-lo)/(hi-lo||1)*(W-L-R);
- const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img",style:"max-width:760px"});
+// big charts are drawn at the box's own width, so their text stays full size
+function bars(box,rows,label,value,text,mark,big){const W=big?Math.max(320,box.clientWidth):640,rowH=big?32:19,size=big?15:11,neg=rows.some(r=>value(r)<0),L=big?(neg?170:120):(neg?136:96),R=big?64:58,gap=neg?(big?60:52):6,H=rows.length*rowH+4,lo=Math.min(0,...rows.map(value)),hi=Math.max(0,...rows.map(value)),x=v=>L+(v-lo)/(hi-lo||1)*(W-L-R);
+ const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img",style:big?"":"max-width:760px"});
  rows.forEach((r,i)=>{const y=i*rowH+2,v=value(r);
-  el(s,"text",{x:L-(lo<0?52:6),y:y+12,"font-size":11,"text-anchor":"end"},label(r));
+  el(s,"text",{x:L-gap,y:y+rowH/2+size*.35,"font-size":size,"text-anchor":"end"},label(r));
   const bar=el(s,"rect",{x:Math.min(x(0),x(v)),y:y+2,width:Math.max(1,Math.abs(x(v)-x(0))),height:rowH-5,fill:mark?mark(r):v>=0?GREEN:PURPLE});tip(bar,`${label(r)}\n${text(v)}`);
-  el(s,"text",{x:v>=0?x(v)+5:x(v)-5,y:y+12,"font-size":11,"text-anchor":v>=0?"start":"end",fill:"#555"},text(v))})}
+  el(s,"text",{x:v>=0?x(v)+5:x(v)-5,y:y+rowH/2+size*.35,"font-size":size,"text-anchor":v>=0?"start":"end",fill:"#555"},text(v))})}
 function line(box,title,points,out,colour){el(box,"div",{class:"caps"},title);
  const W=640,H=170,L=50,R=12,T=10,B=H-22,years=points.map(p=>p[0]),vals=points.filter(p=>p[1]!==null).map(p=>p[1]);
  const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.12||1,x=v=>L+(v-years[0])/(years.at(-1)-years[0])*(W-L-R),y=v=>B-(v-lo+pad)/(hi-lo+2*pad)*(B-T);
@@ -699,7 +701,7 @@ function showCrowds(){if(!home){const by=C.teams.slice().sort((a,b)=>clubName_(a
   $("cTeam").onchange=e=>pickHome(e.target.value);["cOpp","cDay","cMonth","cNight"].forEach(id=>$(id).oninput=estimate);
   $("cEffectNote").textContent=`${C.season-3} to ${C.season}: how much bigger or smaller a crowd is than that club's season average.`;
   const pct=v=>`${v>=0?"+":"−"}${Math.abs(v).toFixed(0)}%`;
-  [...Object.entries(C.effects),["Visiting club",C.visitors.map(r=>[clubName_(r[0]),r[1]])]].forEach(([title,list])=>{const card=el($("cEffects"),"div");el(card,"h3",{},title);bars(card,list,r=>r[0],r=>r[1],pct)});
+  [...Object.entries(C.effects),["Visiting club",C.visitors.map(r=>[clubName_(r[0]),r[1]])]].forEach(([title,list])=>{const card=el($("cEffects"),"div");el(card,"h3",{},title);bars(card,list,r=>r[0],r=>r[1],pct,null,true)});
   const league=C.teams.map(code=>{const hist=C.history[code],now=hist.at(-1),before=hist.at(-2);return{code,name:clubName_(code),att:now[1],change:now[1]-before[1],wins:now[2]}});
   const open=r=>{pickHome(r.code);$("cTrendHead").scrollIntoView({behavior:"smooth",block:"center"})};
   sortable("cLeague",[["Club",r=>r.name,(td,r)=>{crowdLogo(td,r.code);td.append(r.name)}],[`${C.season} crowd`,r=>r.att,(td,r)=>td.textContent=thousands(r.att)],["Change on year",r=>r.change,(td,r)=>td.textContent=(r.change>=0?"+":"−")+thousands(Math.abs(r.change)),6000],[`${C.season} wins`,r=>Math.round(r.wins)]],league,crowdSort,open);
