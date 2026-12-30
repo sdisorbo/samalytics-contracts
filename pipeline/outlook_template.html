@@ -117,6 +117,8 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
 .sortable th,.sortable td{padding-left:6px;padding-right:6px;font-size:13px}.sortable th:first-child,.sortable td:first-child{text-align:left}
 .sortable td:first-child{font:14px var(--sans)}.sortable tbody tr{cursor:pointer}.sortable tbody tr:hover td{box-shadow:inset 0 0 0 99px #0000000a}
 .sortable td:first-child .logo,.sortable td:first-child .badge{margin-right:8px;vertical-align:middle}.sortable td:first-child .logo{width:22px;height:22px}
+#years{margin-top:18px}#years th,#years td{font-size:12px;padding-left:4px;padding-right:4px}
+#years tr.past td{color:#999;background:#f1f1f1}#years tr.now td{font-weight:700}#years tr.later td{font-style:italic}#years tr.sum td{font-weight:700;border-top:3px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -227,7 +229,7 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
  </div>
  <div class="day"><h2>Playing time and quality</h2><div class="sub">History, then what the similar players averaged.</div></div>
  <div class="cards"><div class="proj" id="games"></div><div class="proj" id="rate"></div></div>
- <div id="dealBlock"><div class="day"><h2>Actual contract, beside SAM value</h2></div><div class="cards" id="dealCard"></div><div class="sub" id="chartNote"></div><div class="stats" id="deal"></div><div class="sub" id="dealNote"></div></div>
+ <div id="dealBlock"><div class="day"><h2>Actual contract, beside SAM value</h2></div><div class="cards" id="dealCard"></div><div class="sub" id="chartNote"></div><div class="scroll"><table id="years"></table></div><div class="sub" id="yearsNote"></div><div class="stats" id="deal"></div><div class="sub" id="dealNote"></div></div>
  <div id="controlBlock" class="scroll"><div class="day"><h2>Team control</h2><div class="sub" id="controlNote"></div></div><table id="control"></table></div>
  <div id="verdictBlock"><div class="day"><h2>Is this contract saving or costing money?</h2></div><div id="verdict"></div></div>
  <div class="day"><h2 id="salaryTitle">Salary, if a free agent</h2></div><div class="lengths" id="lengths"></div><div class="stats" id="money"></div><div class="sub" id="rangeKey"></div>
@@ -382,12 +384,19 @@ const rank=(list,v)=>Math.round(list.filter(x=>x<=v).length/list.length*100);
 function pills(box,r){const wars=rows.map(x=>x.war),ages=rows.map(x=>-x.p.age),gaps=rows.filter(x=>x.p.deal).map(x=>x.gap);
  const d=el(box,"div",{class:"pills"});[["Quality",rank(wars,r.war)],["Youth",rank(ages,-r.p.age)],["Value",rank(gaps,r.gap)]].forEach(([k,v])=>{
   const c=el(d,"div",{},k);el(c,"b",{style:`background:rgba(106,61,154,${(v/100*.7+.08).toFixed(2)});color:${v>55?"#fff":"#222"}`},v);tip(c,`${v}th percentile`)})}
-function card(box,title,r,click){const d=r.p.deal,g=el(box,"div",{class:"game"});if(title)el(g,"h3",{},title);
- const head=el(g,"div",{class:"head"});[r.team+" · through "+d.end,"Per year",`Total, ${d.left} yr left`].forEach(x=>el(head,"span",{},x));
+// every season of a deal: actual WAR for the ones played, projected for the rest
+function dealYears(p){const d=p.deal,start=d.end-d.years+1;let war=0;
+ return Array.from({length:d.years},(_,i)=>{const year=start+i,ahead=year-D.season-1,age=p.age+year-D.season;
+  if(ahead<0){const h=p.hist.find(h=>h[0]===age),w=h?h[1]:null;return{no:i+1,year,age,past:true,war:w,sam:w===null?0:D.minimum+D.price*Math.max(w,0)}}
+  war=ahead<p.proj.length?Math.max(p.proj[ahead][1],0):war*.85;return{no:i+1,year,age,past:false,war,sam:D.minimum+D.price*war}})}
+
+// full: count the whole contract, not just the seasons left
+function card(box,title,r,click,full){const d=r.p.deal,g=el(box,"div",{class:"game"});if(title)el(g,"h3",{},title);
+ const head=el(g,"div",{class:"head"});[r.team+(full?` · ${d.end-d.years+1}–${d.end}`:" · through "+d.end),full?"Per year ahead":"Per year",full?`Total, ${d.years} yr (in yr ${Math.max(d.years-d.left+1,1)})`:`Total, ${d.left} yr left`].forEach(x=>el(head,"span",{},x));
  const b=el(g,"div",{class:"box"}),mine=ours(r.p),paid=cost(d),top=Math.max(mine,paid,1);
  [["SAM value",mine],["Club pays",paid]].forEach(([label,v])=>{const row=el(b,"div",{class:"row"});
   const who=el(row,"span");logo(who,r.p);who.append(label);
-  el(row,"span",{style:`background:rgba(31,92,61,${(v/top*.45).toFixed(2)})`},`$${f(v)}M`);el(row,"span",{},`$${Math.round(v*d.left)}M`)});
+  el(row,"span",{style:`background:rgba(31,92,61,${(v/top*.45).toFixed(2)})`},`$${f(v)}M`);el(row,"span",{},`$${Math.round(!full?v*d.left:label==="Club pays"?v*d.years:dealYears(r.p).filter(y=>y.past).reduce((a,y)=>a+y.sam,0)+v*d.left)}M`)});
  pills(b,r);if(click)b.onclick=()=>open_(r.p);return g}
 
 const INFLATION=.03; // assumed yearly rise in prices
@@ -419,8 +428,21 @@ function contractChart(p){const d=p.deal,box=el($("dealCard"),"div",{class:"seas
  const n=years.length,need=v=>Math.max(0,(v-D.minimum)/D.price);
  $("chartNote").textContent=(`To earn the pay after inflation he needs ${f(need(years[n-1].real))} to ${f(need(years[0].real))} WAR a season${out>=0?`; he is projected for ${f(years[out].war)} in ${years[out].year}`:""}. Pay is the average per year, not the yearly schedule. Inflation is assumed at ${INFLATION*100}%.${tax?" Tax does not move the line.":""}${n>5?" Seasons after the fifth assume a 15% yearly decline.":""}`)}
 
+// with deferred money, what counts each year and what is handed over differ
+function yearTable(p){const d=p.deal,pay=cost(d),list=dealYears(p),now=D.season+1;
+ const split=!!d.deferred,during=split?(d.total-d.deferred)/d.years:0,[first,last]=d.pay_later||[0,-1],later=split&&d.pay_later?d.deferred/(last-first+1):0;
+ const owed=year=>year>=first&&year<=last?later:0,cash=v=>split?[`$${f(v)}M`]:[];
+ table("years",["Year","Season","Age","WAR","SAM value",split?"Yearly avg":"Club pays",...(split?["Cash paid"]:[]),"+ / −"],list.map(y=>[`${y.no} of ${d.years}`,y.year+(y.year===now?" (now)":""),y.age,y.war===null?"–":f(y.war)+(y.past?"":" proj."),`$${f(y.sam)}M`,`$${f(pay)}M`,...cash(during+owed(y.year)),signedMoney(y.sam-pay)]));
+ const body=$("years").tBodies[0];list.forEach((y,i)=>{const tr=body.rows[i];if(y.past)tr.className="past";else{tr.cells[tr.cells.length-1].style.background=shade(y.sam-pay,30);if(y.year===now)tr.className="now"}});
+ const sam=list.reduce((a,y)=>a+y.sam,0),total=pay*d.years,tr=el(body,"tr",{class:"sum"});
+ // payments that fall after the last season of the deal
+ for(let year=Math.max(first,d.end+1);later&&year<=last;year++){const row=el(body,"tr",{class:"later"});body.insertBefore(row,tr);
+  ["Deferred",year,"–","–","–","–",`$${f(later)}M`,"–"].forEach(x=>el(row,"td",{},x))}
+ ["Whole deal","","","",`$${Math.round(sam)}M`,`$${Math.round(total)}M`,...(split?[`$${Math.round(d.pay_later?d.total:d.total-d.deferred)}M`]:[]),signedMoney(sam-total)].forEach(x=>el(tr,"td",{},x));
+ $("yearsNote").textContent=`Grey seasons have been played and use actual WAR; the rest are projections. All are priced at today's cost of a win. ${split?`"Yearly avg" is the average value per year after deferrals, which the last column uses. "Cash paid" is the money handed over: $${f(d.total-d.deferred)}M during the deal and $${f(d.deferred)}M ${d.pay_later?`from ${first} to ${last}`:"later, on dates we do not have"}, each spread evenly here.`:`Club pays is the yearly average${d.aav_now?" after deferrals":""}, not the salary schedule.`}`}
+
 function dealCard(p){const d=p.deal;$("dealBlock").hidden=!d;$("salaryTitle").textContent=d?"SAM value at other contract lengths":"Open market value, if a free agent";if(!d)return;
- $("dealCard").replaceChildren();card($("dealCard"),p.name,rows.find(r=>r.p===p));contractChart(p);
+ $("dealCard").replaceChildren();card($("dealCard"),p.name,rows.find(r=>r.p===p),false,true);contractChart(p);yearTable(p);
  $("deal").replaceChildren();[["Actual, average per year",`$${f(d.aav)}M`],...(d.aav_now?[["In today's money, after deferrals",`$${f(d.aav_now)}M`]]:[]),[`SAM value per year, ${Math.min(d.left,8)} yr`,`$${f(ours(p))}M`],["Saves (+) or costs (−)",gap(p)],["Options and opt-outs",terms(d)],...(d.cash_yr?[[`Paid by the ${d.cash_from}, per year`,`$${f(d.cash_yr)}M`],["Net to this club, per year",`$${f(cost(d))}M`]]:[]),...(rate(p)?[["Luxury tax on top, per year",`$${f(cost(d)*rate(p))}M`],["Cost to the club with tax",`$${f(cost(d)*(1+rate(p)))}M`]]:[])]
   .forEach(([k,v])=>{const box=el($("deal"),"div");el(box,"span",{class:"caps"},k);el(box,"b",{},v)});
  $("dealNote").textContent=`${d.extension?"Extension":"Free-agent deal"}: ${d.years} years, $${f(d.total)}M, ${d.extension?"signed "+d.signed+", runs through "+(d.estimated?"about ":""):d.signed+" to "}${d.end}${d.club?", "+d.club:""}. SAM value covers the ${d.left} season${d.left>1?"s":""} from ${D.season+1}${d.left>8?" (first 8)":""}; the actual average is over the whole deal.`+(rate(p)?` Tax assumes a ${Math.round(rate(p)*100)}% rate for ${team(p)[0]}${TAX[team(p)[0]][1]?"":" (partly assumed)"}; the difference above leaves it out.`:"");

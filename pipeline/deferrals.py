@@ -40,7 +40,8 @@ def apply(deals, names):
             how = "estimated"
         d.update(aav_now=round(d["total"] / d["years"] * value / r.total_m, 1), how=how,
                  deferred=None if pd.isna(r.deferred_m) else float(r.deferred_m),
-                 defer_source=r.source)
+                 defer_source=r.source,
+                 pay_later=None if pd.isna(r.pay_first) else [int(r.pay_first), int(r.pay_last)])
         used += 1
     print(f"{used} deals adjusted for deferrals; not matched: {', '.join(skipped) or 'none'}")
 
