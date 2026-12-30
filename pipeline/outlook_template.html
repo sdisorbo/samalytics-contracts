@@ -119,6 +119,7 @@ footer{max-width:1260px;margin:20px auto 0;padding:14px 20px 40px;border-top:2px
 .sortable td:first-child .logo,.sortable td:first-child .badge{margin-right:8px;vertical-align:middle}.sortable td:first-child .logo{width:22px;height:22px}
 #years{margin-top:18px}#years th,#years td{font-size:12px;padding-left:4px;padding-right:4px}
 #years tr.past td{color:#999;background:#f1f1f1}#years tr.now td{font-weight:700}#years tr.later td{font-style:italic}#years tr.sum td{font-weight:700;border-top:3px solid var(--ink)}
+.cardname{display:flex;align-items:center;gap:8px;margin:6px 0 8px;font:700 18px var(--sans);cursor:pointer}
 </style>
 </head>
 <body>
@@ -523,7 +524,8 @@ function scatter(list){$("scatter").replaceChildren();const pts=list.filter(r=>r
 
 function cards(list){$("cards").replaceChildren();const signed=list.filter(r=>r.p.deal);if(!signed.length){el($("cards"),"div",{class:"sub"},"No signed deals among the players shown.");return}
  const by=(k,dir)=>[...signed].sort((a,b)=>(a[k]-b[k])*dir)[0];
- [["Best value",by("gapAll",-1)],["Most overpaid",by("gapAll",1)],["Biggest contract",by("total",-1)]].forEach(([t,r])=>card($("cards"),t,r,true))}
+ [["Best value",by("gapAll",-1)],["Most overpaid",by("gapAll",1)],["Biggest contract",by("total",-1)]].forEach(([t,r])=>{const g=card($("cards"),t,r,true),who=el(g,"div",{class:"cardname"});face(who,r.p,"small");el(who,"span",{},r.name);
+  g.insertBefore(who,g.querySelector(".head"));who.onclick=()=>open_(r.p)})}
 
 function board(){rows=buildRows();const t=$("fTeam").value,ty=$("fType").value,dl=$("fDeal").value;
  const list=rows.filter(r=>(!t||r.team===t)&&(!ty||r.p.type===ty)&&(!dl||(dl==="signed"?!!r.p.deal:dl==="control"?r.estimated:dl==="open"?r.aav===null:r.gap!==null&&(dl==="over"?r.gap<0:r.gap>0))))
