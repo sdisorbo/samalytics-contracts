@@ -627,7 +627,7 @@ function capChart(c){$("capChart").replaceChildren();const list=[...clubs].sort(
  const hi=Math.max(CAP+20,...list.map(o=>o.payroll)),x=v=>L+v/hi*(W-L-R),s=el($("capChart"),"svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Payroll of all clubs against the luxury tax line",style:"max-width:860px"});
  list.forEach((o,i)=>{const y=T+i*rowH,me=o===c;
   el(s,"text",{x:L-6,y:y+11,"font-size":11,"text-anchor":"end","font-weight":me?700:400},o.code);
-  const bar=el(s,"rect",{x:L,y:y+2,width:x(o.payroll)-L,height:rowH-(big?8:5),fill:me?GREEN:"#c9c9c9",style:"cursor:pointer"});tip(bar,`${o.name}\n$${f(o.payroll)}M`);bar.addEventListener("click",()=>{hideTip();location.hash="team/"+o.code});
+  const bar=el(s,"rect",{x:L,y:y+2,width:x(o.payroll)-L,height:rowH-5,fill:me?GREEN:"#c9c9c9",style:"cursor:pointer"});tip(bar,`${o.name}\n$${f(o.payroll)}M`);bar.addEventListener("click",()=>{hideTip();location.hash="team/"+o.code});
   el(s,"text",{x:x(o.payroll)+5,y:y+11,"font-size":11,"font-weight":me?700:400,fill:me?"#111":"#666"},`$${Math.round(o.payroll)}M`)});
  el(s,"line",{x1:x(CAP),x2:x(CAP),y1:T-4,y2:H,stroke:PURPLE,"stroke-width":2,"stroke-dasharray":"5 4"});
  el(s,"text",{x:x(CAP),y:11,"font-size":12,"font-weight":700,fill:PURPLE,"text-anchor":"middle"},`Tax line $${CAP}M`)}
@@ -674,7 +674,7 @@ function bars(box,rows,label,value,text,mark,big){const W=big?Math.max(320,box.c
  const s=el(box,"svg",{viewBox:`0 0 ${W} ${H}`,role:"img",style:big?"":"max-width:760px"});
  rows.forEach((r,i)=>{const y=i*rowH+2,v=value(r);
   el(s,"text",{x:L-gap,y:y+rowH/2+size*.35,"font-size":size,"text-anchor":"end"},label(r));
-  const bar=el(s,"rect",{x:Math.min(x(0),x(v)),y:y+2,width:Math.max(1,Math.abs(x(v)-x(0))),height:rowH-5,fill:mark?mark(r):v>=0?GREEN:PURPLE});tip(bar,`${label(r)}\n${text(v)}`);
+  const bar=el(s,"rect",{x:Math.min(x(0),x(v)),y:y+2,width:Math.max(1,Math.abs(x(v)-x(0))),height:rowH-(big?8:5),fill:mark?mark(r):v>=0?GREEN:PURPLE});tip(bar,`${label(r)}\n${text(v)}`);
   el(s,"text",{x:v>=0?x(v)+5:x(v)-5,y:y+rowH/2+size*.35,"font-size":size,"text-anchor":v>=0?"start":"end",fill:"#555"},text(v))})}
 function line(box,title,points,out,colour){el(box,"div",{class:"caps"},title);
  const W=640,H=170,L=50,R=12,T=10,B=H-22,years=points.map(p=>p[0]),vals=points.filter(p=>p[1]!==null).map(p=>p[1]);
